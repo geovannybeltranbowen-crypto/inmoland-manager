@@ -332,22 +332,21 @@ class Sale(models.Model):
 
             return len(irregular_amounts) + months
 
-    def delete(self, *args, **kwargs):
-        # Antes de borrar la venta, liberamos el lote
-        lote = self.lot
-        lote.status = Lot.Status.AVAILABLE
-        lote.save(update_fields=["status"])
-        # Ahora sí, borramos la venta
-        super().delete(*args, **kwargs)
-    
     def save(self, *args, **kwargs):
-        # Calculamos el descuento: Precio de lista del lote - Precio Final negociado
-        if self.lot_id and self.final_price:
-            precio_lista = self.lot.sale_price
-            self.discount_amount = precio_lista - self.final_price
-            if self.discount_amount < 0:
-                self.discount_amount = 0  # No hay descuento si se vendió más caro
-        super().save(*args, **kwargs)    
+        # Validación de seguridad: Venta al contado debe pagarse completo
+        if self.sale_type == Sale.SaleType.CASH and self.initial_payment != self.final_price:
+            from django.core.exceptions import ValidationError
+            raise ValidationError("Error: En una venta de contado, el abono inicial debe ser igual al precio final del lote.")
+        
+        super().save(*args, **kwargs) 
+
+    def delete(self, *args, **kwargs):
+            # Antes de borrar la venta, liberamos el lote
+            lote = self.lot
+            lote.status = Lot.Status.AVAILABLE
+            lote.save(update_fields=["status"])
+            # Ahora sí, borramos la venta
+            super().delete(*args, **kwargs)
     
     def refresh_commission(self):
         commission, _ = Commission.objects.get_or_create(

@@ -157,13 +157,18 @@ class VentaFinalForm(forms.ModelForm):
         final_price = cleaned_data.get('final_price')
         initial_payment = cleaned_data.get('initial_payment')
 
-        if final_price and initial_payment and initial_payment > final_price:
-            self.add_error('initial_payment', 'El abono no puede ser mayor al precio final.')
+        # Validación para ventas al CONTADO
+        if sale_type == Sale.SaleType.CASH:
+            if final_price and initial_payment != final_price:
+                self.add_error('initial_payment', f'Para ventas de contado, el abono debe ser igual al precio final (${final_price}).')
 
+        # Validación para ventas a CRÉDITO
         if sale_type == Sale.SaleType.CREDIT:
-            credit_months = cleaned_data.get('credit_months')
-            if not credit_months or credit_months < 1:
+            if final_price and initial_payment and initial_payment > final_price:
+                self.add_error('initial_payment', 'El abono no puede ser mayor al precio final.')
+            if not cleaned_data.get('credit_months') or cleaned_data.get('credit_months') < 1:
                 self.add_error('credit_months', 'Debe indicar un plazo válido en meses para el crédito.')
+
         return cleaned_data
 
 @login_required
