@@ -161,6 +161,13 @@ class Sale(models.Model):
         help_text="Ej: 1000, 1000, 11249.42"
     )
     final_price = models.DecimalField("Precio final", max_digits=14, decimal_places=2, validators=[MinValueValidator(0)])
+    discount_amount = models.DecimalField(
+        "Descuento Aplicado ($)", 
+        max_digits=14, 
+        decimal_places=2, 
+        default=0, 
+        editable=False  # Se calcula solo, no se edita a mano
+    )
     initial_payment = models.DecimalField("Abono inicial", max_digits=14, decimal_places=2, default=0, validators=[MinValueValidator(0)])
         # Configuración del crédito
     credit_months = models.PositiveSmallIntegerField(
@@ -320,6 +327,15 @@ class Sale(models.Model):
         lote.save(update_fields=["status"])
         # Ahora sí, borramos la venta
         super().delete(*args, **kwargs)
+    
+    def save(self, *args, **kwargs):
+        # Calculamos el descuento: Precio de lista del lote - Precio Final negociado
+        if self.lot_id and self.final_price:
+            precio_lista = self.lot.sale_price
+            self.discount_amount = precio_lista - self.final_price
+            if self.discount_amount < 0:
+                self.discount_amount = 0  # No hay descuento si se vendió más caro
+        super().save(*args, **kwargs)    
     
     def refresh_commission(self):
         commission, _ = Commission.objects.get_or_create(

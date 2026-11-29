@@ -238,7 +238,7 @@ class SaleAdmin(admin.ModelAdmin):
         return fields
 
     list_display = (
-    "lot", "client", "seller", "sale_type", "sale_date", "final_price", "ver_pdf", "ver_minuta"
+    "lot", "client", "seller", "sale_type", "sale_date", "final_price","discount_amount", "ver_pdf", "ver_minuta"
     )
     list_filter = ("lot__project", "lot__status")
     search_fields = (
@@ -345,6 +345,8 @@ class SaleAdmin(admin.ModelAdmin):
             '<a class="button" style="background:#2157a5; color:white; padding:4px 8px; border-radius:4px; text-decoration:none;" href="/pdf/reserva/{}/" target="_blank">📄 Ver</a>',
             obj.id
         )
+    readonly_fields = ("discount_amount",)
+
 
 class InstallmentClientFilter(admin.SimpleListFilter):
     title = "Por cliente"
