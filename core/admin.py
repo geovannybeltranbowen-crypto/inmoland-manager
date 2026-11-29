@@ -65,9 +65,13 @@ class ProjectAdmin(admin.ModelAdmin):
 
 @admin.register(Lot)
 class LotAdmin(admin.ModelAdmin):
-    list_display = ("number", "project", "block", "area_m2", "front_m", "back_m", "right_side_m", "left_side_m", "sale_price", "status")
+    # Solo mostramos lo más importante para que quepa en pantalla
+    list_display = ("number", "block", "area_m2", "sale_price", "status", "project")
     list_filter = ("project", "status", "block")
     search_fields = ("number", "block", "project__name")
+    
+    # Opcional: Hacer que la columna del número de lote sea clicable para editar
+    list_display_links = ("number",)
 
 @admin.register(Client)
 class ClientAdmin(admin.ModelAdmin):
