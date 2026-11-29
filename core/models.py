@@ -628,3 +628,13 @@ class Installment(models.Model):
         if self.status != new_status:
             self.status = new_status
             self.save(update_fields=["status"])
+
+        # Si esta cuota acaba de pagarse, verificamos si es la última del crédito
+        if new_status == self.Status.PAID:
+            venta = self.sale
+            # Verificamos si TODAS las cuotas de esta venta están pagadas
+            if not venta.installments.exclude(status=self.Status.PAID).exists():
+                # Si ya no quedan cuotas pendientes, el lote pasa a Vendido (Rojo Oscuro)
+                lote = venta.lot
+                lote.status = Lot.Status.CASH  # O Lot.Status.DEED si prefieres Escriturado
+                lote.save(update_fields=["status"])
