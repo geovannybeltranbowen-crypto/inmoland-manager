@@ -194,6 +194,18 @@ class Sale(models.Model):
 )
     notes = models.TextField("Notas", blank=True)
 
+    final_beneficiary_name = models.CharField(
+        "Nombre del Beneficiario Final (Escritura)", 
+        max_length=200, 
+        blank=True,
+        help_text="Opcional. Si el que firma no es el mismo que recibirá la escritura."
+    )
+    final_beneficiary_id = models.CharField(
+        "Cédula del Beneficiario Final", 
+        max_length=20, 
+        blank=True
+    )
+
     class Meta:
         ordering = ["-sale_date", "-id"]
         verbose_name = "Venta"

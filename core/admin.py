@@ -228,6 +228,8 @@ class SaleAdmin(admin.ModelAdmin):
         "credit_months",
         "interest_type",
         "monthly_interest_rate",
+        "final_beneficiary_name",  # <-- AÑADIR
+        "final_beneficiary_id",    # <-- AÑADIR
         "notes",
     )
     def get_fields(self, request, obj=None):
