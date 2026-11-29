@@ -1,0 +1,96 @@
+{% extends "core/reportes/_base_reportes.html" %}
+{% block titulo_reporte %}Descuentos{% endblock %}
+
+{% block reporte %}
+<h1>🏷️ Reporte de Descuentos</h1>
+<p class="sub">Ventas donde el precio final fue menor al precio de lista del lote.</p>
+
+<form method="get" class="rep-filtros" style="margin-top:16px">
+  <label>
+    Proyecto
+    <select name="proyecto">
+      <option value="">— Todos —</option>
+      {% for p in proyectos %}
+        <option value="{{ p.pk }}" {% if proyecto_id == p.pk|stringformat:"s" %}selected{% endif %}>
+          {{ p.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Aplicar filtro</button>
+  {% if proyecto_id %}
+    <a href="{% url 'reporte_descuentos' %}" style="background:#68758a;color:#fff;padding:9px 16px;border-radius:7px;text-decoration:none;">Limpiar</a>
+  {% endif %}
+</form>
+
+<div class="rep-cards">
+  <div class="rep-card">
+    <div class="sub">Total descontado</div>
+    <div class="metric" style="color: #a32929;">${{ total_descuento|floatformat:2 }}</div>
+    <div class="detalle">Dinero cedido en rebajas</div>
+  </div>
+  <div class="rep-card">
+    <div class="sub">Ventas con descuento</div>
+    <div class="metric">{{ n_ventas }}</div>
+    <div class="detalle">Negocios realizados</div>
+  </div>
+</div>
+
+<div class="rep-tabla-card">
+  <h2>Por proyecto</h2>
+  {% if por_proyecto %}
+    <table>
+      <thead>
+        <tr>
+          <th>Proyecto</th>
+          <th class="num">Nº Ventas</th>
+          <th class="num">Total Descontado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in por_proyecto %}
+          <tr>
+            <td>{{ p.lot__project__name }}</td>
+            <td class="num">{{ p.n_ventas }}</td>
+            <td class="num">${{ p.total_desc|floatformat:2 }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="vacio">No hay descuentos registrados.</p>
+  {% endif %}
+</div>
+
+<div class="rep-tabla-card">
+  <h2>Detalle de ventas con descuento</h2>
+  {% if ventas %}
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Lote</th>
+          <th>Cliente</th>
+          <th class="num">Precio Lista</th>
+          <th class="num">Precio Final</th>
+          <th class="num">Descuento</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in ventas %}
+          <tr>
+            <td>{{ v.sale_date|date:"d/m/Y" }}</td>
+            <td>{{ v.lot.number }}</td>
+            <td>{{ v.client.first_name }} {{ v.client.last_name }}</td>
+            <td class="num">${{ v.lot.sale_price|floatformat:2 }}</td>
+            <td class="num">${{ v.final_price|floatformat:2 }}</td>
+            <td class="num" style="color: #a32929; font-weight: bold;">-${{ v.discount_amount|floatformat:2 }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="vacio">No se encontraron ventas con descuento.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -116,6 +116,9 @@
        class="{% if request.resolver_match.url_name == 'reporte_sri' %}active{% endif %}">
       🧾 SRI
     </a>
+    <a href="{% url 'reporte_descuentos' %}" class="{% if request.resolver_match.url_name == 'reporte_descuentos' %}active{% endif %}">
+    🏷️ Descuentos
+    </a>
   </nav>
 
   <main class="rep-main">

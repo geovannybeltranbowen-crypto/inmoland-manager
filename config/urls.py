@@ -25,6 +25,7 @@ from core.reportes_views import (
     mejores_clientes as reporte_mejores_clientes,
     sri as reporte_sri,
     sri_excel as reporte_sri_excel,
+    descuentos as reporte_descuentos,
 )
 from django.contrib import admin
 admin.site.site_url = "/"
@@ -76,6 +77,7 @@ urlpatterns = [
     path("pdf/reserva/<int:sale_id>/", generar_pdf_reserva, name="pdf_reserva"),
     path("pdf/minuta/<int:sale_id>/", generar_pdf_minuta, name="pdf_minuta"),
     path("pdf/recibo/<int:payment_id>/", generar_pdf_recibo, name="pdf_recibo"),
+    path("reportes/descuentos/", reporte_descuentos, name="reporte_descuentos"),
 ]
 
 if settings.DEBUG:

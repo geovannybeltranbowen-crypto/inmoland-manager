@@ -913,3 +913,52 @@ def sri_excel(request):
     )
     wb.save(response)
     return response
+
+@login_required
+def descuentos(request):
+    """
+    R9 — Reporte de Descuentos.
+    Muestra las ventas donde el precio final fue menor al precio de lista del lote.
+    """
+    from django.db.models import Sum, Count
+    from decimal import Decimal
+
+    proyecto_id = request.GET.get("proyecto", "").strip()
+    proyectos = Project.objects.order_by("name")
+
+    # Filtramos solo las ventas que tienen descuento (mayor a 0)
+    ventas_qs = Sale.objects.filter(discount_amount__gt=0).select_related(
+        "lot", "lot__project", "client", "seller"
+    )
+    
+    if proyecto_id:
+        ventas_qs = ventas_qs.filter(lot__project_id=proyecto_id)
+
+    # Ordenamos de mayor a menor descuento
+    ventas_qs = ventas_qs.order_by("-discount_amount")
+
+    # Totales para las tarjetas
+    totales = ventas_qs.aggregate(
+        total_descuento=Sum("discount_amount"),
+        n_ventas=Count("id")
+    )
+
+    # Desglose por proyecto
+    por_proyecto_qs = (
+        ventas_qs.values("lot__project__name")
+        .annotate(
+            total_desc=Sum("discount_amount"),
+            n_ventas=Count("id")
+        )
+        .order_by("-total_desc")
+    )
+
+    contexto = {
+        "proyectos": proyectos,
+        "proyecto_id": proyecto_id,
+        "ventas": ventas_qs,
+        "total_descuento": totales["total_descuento"] or Decimal("0.00"),
+        "n_ventas": totales["n_ventas"] or 0,
+        "por_proyecto": por_proyecto_qs,
+    }
+    return render(request, "core/reportes/descuentos.html", contexto)
