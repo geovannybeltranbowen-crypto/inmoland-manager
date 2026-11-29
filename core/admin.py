@@ -65,13 +65,32 @@ class ProjectAdmin(admin.ModelAdmin):
 
 @admin.register(Lot)
 class LotAdmin(admin.ModelAdmin):
-    # Solo mostramos lo más importante para que quepa en pantalla
-    list_display = ("number", "block", "area_m2", "sale_price", "status", "project")
+    list_display = ("number", "block", "area_m2", "sale_price", "estado_coloreado", "project")
     list_filter = ("project", "status", "block")
     search_fields = ("number", "block", "project__name")
-    
-    # Opcional: Hacer que la columna del número de lote sea clicable para editar
     list_display_links = ("number",)
+
+    @admin.display(description="Estado", ordering="status")
+    def estado_coloreado(self, obj):
+        from django.utils.html import format_html
+        
+        # Definimos los colores según el estado
+        colores = {
+            'available': '#16a34a',  # Verde
+            'reserved': '#2563eb',   # Azul
+            'promise': '#d97706',    # Naranja/Amarillo
+            'deed': '#7c3aed',       # Morado
+            'cash': '#dc2626',       # Rojo
+            'credit': '#b91c1c',     # Rojo oscuro
+        }
+        
+        color = colores.get(obj.status, '#000000') # Negro por defecto
+        
+        return format_html(
+            '<span style="color: {}; font-weight: bold;">{}</span>',
+            color,
+            obj.get_status_display()
+        )
 
 @admin.register(Client)
 class ClientAdmin(admin.ModelAdmin):
