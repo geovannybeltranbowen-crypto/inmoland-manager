@@ -388,7 +388,7 @@ class Payment(models.Model):
     )
     payment_date = models.DateField("Fecha de pago", default=timezone.localdate)
     amount = models.DecimalField("Monto pagado", max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
-    reference = models.CharField("Referencia / comprobante", max_length=100, blank=True)
+    reference = models.CharField("Referencia / comprobante", max_length=255, blank=True)
     notes = models.TextField("Notas", blank=True)
 
     class Meta:
