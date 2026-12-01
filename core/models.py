@@ -334,9 +334,11 @@ class Sale(models.Model):
 
     def save(self, *args, **kwargs):
         # Validación de seguridad: Venta al contado debe pagarse completo
-        if self.sale_type == Sale.SaleType.CASH and self.initial_payment != self.final_price:
-            from django.core.exceptions import ValidationError
-            raise ValidationError("Error: En una venta de contado, el abono inicial debe ser igual al precio final del lote.")
+        # PERO NO aplica si es una Reserva
+        if self.sale_type == Sale.SaleType.CASH and self.etapa != Sale.Etapa.RESERVA:
+            if self.initial_payment != self.final_price:
+                from django.core.exceptions import ValidationError
+                raise ValidationError("Error: En una venta de contado, el abono inicial debe ser igual al precio final del lote.")
         
         super().save(*args, **kwargs) 
 
