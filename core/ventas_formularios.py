@@ -49,16 +49,24 @@ class ReservaForm(forms.ModelForm):
             
         sale.final_price = self.cleaned_data['lot'].sale_price
         sale.initial_payment = self.cleaned_data['monto_reserva']
+        
         if commit:
             sale.save()
+            
+            # --- AQUÍ CREAMOS EL PAGO AUTOMÁTICAMENTE ---
+            from .models import Payment
+            Payment.objects.create(
+                sale=sale,
+                amount=self.cleaned_data['monto_reserva'],
+                payment_date=sale.sale_date,
+                reference="Depósito de Reserva",
+                notes="Pago inicial generado automáticamente al hacer la reserva."
+            )
+            # ---------------------------------------------
+
             sale.lot.status = Lot.Status.RESERVED
             sale.lot.save()
         return sale
-        sale_date = forms.DateField(
-        label="Fecha de la Reserva / Venta",
-        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-        input_formats=['%Y-%m-%d']
-    )
 
 @login_required
 def nueva_reserva(request):
