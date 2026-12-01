@@ -3,7 +3,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
-from .models import Sale, Lot, Client, Seller
+from .models import Sale, Lot, Client, Seller, Payment
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 # ==========================================
