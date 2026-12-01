@@ -179,29 +179,58 @@ def registrar_venta_final(request, lot_id):
     if request.method == 'POST':
         form = VentaFinalForm(request.POST, lot=lot)
         if form.is_valid():
+            # 1. Guardamos los datos de la reserva (si existía) en variables
+            monto_reserva_anterior = Decimal("0.00")
+            ref_reserva_anterior = ""
+            fecha_reserva_anterior = None
+            
             if reserva_existente:
+                monto_reserva_anterior = reserva_existente.initial_payment
+                # Buscamos el pago de la reserva para sacar la referencia
+                pago_reserva = reserva_existente.payments.first()
+                if pago_reserva:
+                    ref_reserva_anterior = pago_reserva.reference
+                    fecha_reserva_anterior = pago_reserva.payment_date
+                
+                # BORRAMOS LA RESERVA VIEJA (pero ya guardamos su dinero)
                 reserva_existente.delete()
             
+            # 2. Creamos la venta formal
             sale = form.save(commit=False)
             sale.lot = lot
             sale.etapa = Sale.Etapa.PROMESA
             sale.sale_date = timezone.localdate()
+            
+            # Convertir a Decimal para evitar errores
+            sale.final_price = Decimal(str(sale.final_price)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            sale.initial_payment = Decimal(str(sale.initial_payment)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            
             sale.save()
 
+            # 3. REGISTRAMOS EL PAGO DE LA RESERVA EN LA NUEVA VENTA
+            if monto_reserva_anterior > 0:
+                Payment.objects.create(
+                    sale=sale,
+                    amount=monto_reserva_anterior,
+                    payment_date=fecha_reserva_anterior or timezone.localdate(),
+                    reference=f"{ref_reserva_anterior} (Traspasado de Reserva)",
+                    notes="Pago automático de reserva anterior."
+                )
+
+            # 4. Actualizamos el lote
             lot.status = Lot.Status.PROMISE if sale.sale_type == Sale.SaleType.CREDIT else Lot.Status.CASH
             lot.save()
 
+            # 5. Generar cuotas si es crédito
             if sale.sale_type == Sale.SaleType.CREDIT:
                 try:
-                    # Borrar cuotas viejas si es que quedaron a medias
                     sale.installments.all().delete()
-                    # Generar las nuevas
                     sale.generate_installments()
-                    messages.success(request, "Venta registrada a crédito y calendario de cuotas generado.")
+                    messages.success(request, "Venta registrada a crédito y calendario de cuotas generado. La reserva anterior se ha sumado al historial de pagos.")
                 except Exception as e:
                     messages.warning(request, f"Venta guardada, pero no se pudieron generar las cuotas: {e}")
             else:
-                messages.success(request, "Venta al contado registrada correctamente.")
+                messages.success(request, "Venta al contado registrada correctamente. La reserva anterior se ha sumado al historial.")
 
             return redirect('admin:core_sale_changelist')
     else:
