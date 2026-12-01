@@ -179,6 +179,8 @@ class VentaFinalForm(forms.ModelForm):
 
         return cleaned_data
 
+from decimal import Decimal
+
 @login_required
 def registrar_venta_final(request, lot_id):
     lot = get_object_or_404(Lot, pk=lot_id)
@@ -187,58 +189,51 @@ def registrar_venta_final(request, lot_id):
     if request.method == 'POST':
         form = VentaFinalForm(request.POST, lot=lot)
         if form.is_valid():
-            # 1. Guardamos los datos de la reserva (si existía) en variables
-            monto_reserva_anterior = Decimal("0.00")
-            ref_reserva_anterior = ""
-            fecha_reserva_anterior = None
-            
+            # 1. Buscamos si había una reserva y guardamos su monto
+            monto_reserva = Decimal("0.00")
             if reserva_existente:
-                monto_reserva_anterior = reserva_existente.initial_payment
-                # Buscamos el pago de la reserva para sacar la referencia
-                pago_reserva = reserva_existente.payments.first()
-                if pago_reserva:
-                    ref_reserva_anterior = pago_reserva.reference
-                    fecha_reserva_anterior = pago_reserva.payment_date
-                
-                # BORRAMOS LA RESERVA VIEJA (pero ya guardamos su dinero)
-                reserva_existente.delete()
+                monto_reserva = reserva_existente.initial_payment
+                reserva_existente.delete() # Borramos la reserva vieja
             
-            # 2. Creamos la venta formal
+            # 2. Creamos la nueva venta
             sale = form.save(commit=False)
             sale.lot = lot
             sale.etapa = Sale.Etapa.PROMESA
             sale.sale_date = timezone.localdate()
             
-            # Convertir a Decimal para evitar errores
+            # 3. LA MAGIA: Sumamos la reserva al abono inicial
+            abono_formulario = Decimal(str(sale.initial_payment or 0))
+            sale.initial_payment = abono_formulario + monto_reserva
+            
             sale.final_price = Decimal(str(sale.final_price)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            sale.initial_payment = Decimal(str(sale.initial_payment)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            sale.initial_payment = sale.initial_payment.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
             
             sale.save()
 
-            # 3. REGISTRAMOS EL PAGO DE LA RESERVA EN LA NUEVA VENTA
-            if monto_reserva_anterior > 0:
+            # 4. Guardamos el pago de la reserva en el historial
+            if monto_reserva > 0:
                 Payment.objects.create(
                     sale=sale,
-                    amount=monto_reserva_anterior,
-                    payment_date=fecha_reserva_anterior or timezone.localdate(),
-                    reference=f"{ref_reserva_anterior} (Traspasado de Reserva)",
-                    notes="Pago automático de reserva anterior."
+                    amount=monto_reserva,
+                    payment_date=sale.sale_date,
+                    reference="Pago de Reserva (Traspasado)",
+                    notes="Registro automático de la reserva anterior."
                 )
 
-            # 4. Actualizamos el lote
+            # 5. Actualizamos el lote
             lot.status = Lot.Status.PROMISE if sale.sale_type == Sale.SaleType.CREDIT else Lot.Status.CASH
             lot.save()
 
-            # 5. Generar cuotas si es crédito
+            # 6. Generar cuotas
             if sale.sale_type == Sale.SaleType.CREDIT:
                 try:
                     sale.installments.all().delete()
                     sale.generate_installments()
-                    messages.success(request, "Venta registrada a crédito y calendario de cuotas generado. La reserva anterior se ha sumado al historial de pagos.")
+                    messages.success(request, "Venta registrada a crédito. La reserva se ha sumado al abono inicial.")
                 except Exception as e:
                     messages.warning(request, f"Venta guardada, pero no se pudieron generar las cuotas: {e}")
             else:
-                messages.success(request, "Venta al contado registrada correctamente. La reserva anterior se ha sumado al historial.")
+                messages.success(request, "Venta al contado registrada correctamente.")
 
             return redirect('admin:core_sale_changelist')
     else:
