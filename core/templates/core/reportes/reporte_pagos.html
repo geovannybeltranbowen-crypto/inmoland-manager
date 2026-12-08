@@ -1,0 +1,74 @@
+{% extends "core/reportes/_base_reportes.html" %}
+{% block titulo_reporte %}Pagos por Fecha{% endblock %}
+
+{% block reporte %}
+<h1>💰 Reporte de Pagos</h1>
+<p class="sub">Detalle de todos los pagos recibidos en un rango de fechas.</p>
+
+<form method="get" class="rep-filtros" style="margin-top:16px">
+  <label>
+    Desde
+    <input type="date" name="desde" value="{{ fecha_desde }}">
+  </label>
+  <label>
+    Hasta
+    <input type="date" name="hasta" value="{{ fecha_hasta }}">
+  </label>
+  <button type="submit">Aplicar</button>
+  
+  <a href="{% url 'reporte_pagos_pdf' %}?desde={{ fecha_desde }}&hasta={{ fecha_hasta }}" 
+     target="_blank"
+     style="background:#a32929; color:white; padding:9px 16px; border-radius:7px; text-decoration:none;">
+     🖨️ Imprimir / PDF
+  </a>
+</form>
+
+<div class="rep-cards">
+  <div class="rep-card">
+    <div class="sub">Total Recaudado</div>
+    <div class="metric" style="color: #16a34a;">${{ total_recaudado|floatformat:2 }}</div>
+    <div class="detalle">En el rango seleccionado</div>
+  </div>
+  <div class="rep-card">
+    <div class="sub">Cantidad de Pagos</div>
+    <div class="metric">{{ pagos|length }}</div>
+    <div class="detalle">Transacciones registradas</div>
+  </div>
+</div>
+
+<div class="rep-tabla-card">
+  <h2>Detalle de Pagos</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Lote / Proyecto</th>
+        <th>Cliente</th>
+        <th>Referencia</th>
+        <th class="num">Monto</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pago in pagos %}
+        <tr>
+          <td>{{ pago.payment_date|date:"d/m/Y" }}</td>
+          <td>{{ pago.sale.lot.project.name }} - Lote {{ pago.sale.lot.number }}</td>
+          <td>{{ pago.sale.client }}</td>
+          <td>{{ pago.reference|default:"---" }}</td>
+          <td class="num"><strong>${{ pago.amount|floatformat:2 }}</strong></td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5" style="text-align: center; padding: 20px;">No hay pagos en este rango de fechas.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="total-row">
+        <td colspan="4">Total del período</td>
+        <td class="num">${{ total_recaudado|floatformat:2 }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{% endblock %}

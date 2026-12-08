@@ -962,3 +962,77 @@ def descuentos(request):
         "por_proyecto": por_proyecto_qs,
     }
     return render(request, "core/reportes/descuentos.html", contexto)
+from datetime import datetime
+
+@login_required
+def reporte_pagos(request):
+    """
+    Reporte detallado de pagos por rango de fechas.
+    """
+    fecha_desde = request.GET.get('desde', '')
+    fecha_hasta = request.GET.get('hasta', '')
+    
+    # Si no hay fechas, mostramos por defecto los pagos del mes actual
+    hoy = timezone.localdate()
+    if not fecha_desde:
+        fecha_desde = hoy.replace(day=1).isoformat()
+    if not fecha_hasta:
+        fecha_hasta = hoy.isoformat()
+
+    # Filtrar pagos por fecha
+    pagos = Payment.objects.filter(
+        payment_date__gte=fecha_desde,
+        payment_date__lte=fecha_hasta
+    ).select_related(
+        'sale', 'sale__lot', 'sale__lot__project', 'sale__client'
+    ).order_by('-payment_date', '-id')
+
+    # Sumar el total recaudado en ese rango
+    total_recaudado = pagos.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+
+    contexto = {
+        'pagos': pagos,
+        'fecha_desde': fecha_desde,
+        'fecha_hasta': fecha_hasta,
+        'total_recaudado': total_recaudado,
+        'hoy': hoy.isoformat(),
+    }
+    return render(request, 'core/reportes/reporte_pagos.html', contexto)
+
+
+@login_required
+def reporte_pagos_pdf(request):
+    """
+    Genera el PDF del reporte de pagos.
+    """
+    from django.template.loader import render_to_string
+    from xhtml2pdf import pisa
+    from django.http import HttpResponse
+    
+    fecha_desde = request.GET.get('desde', '')
+    fecha_hasta = request.GET.get('hasta', '')
+
+    pagos = Payment.objects.filter(
+        payment_date__gte=fecha_desde,
+        payment_date__lte=fecha_hasta
+    ).select_related(
+        'sale', 'sale__lot', 'sale__lot__project', 'sale__client'
+    ).order_by('-payment_date', '-id')
+
+    total_recaudado = pagos.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+
+    context = {
+        'pagos': pagos,
+        'fecha_desde': fecha_desde,
+        'fecha_hasta': fecha_hasta,
+        'total_recaudado': total_recaudado,
+    }
+    
+    html_string = render_to_string('core/reportes/reporte_pagos_pdf.html', context)
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="Reporte_Pagos_{fecha_desde}_al_{fecha_hasta}.pdf"'
+    pisa_status = pisa.CreatePDF(html_string, dest=response)
+    
+    if pisa_status.err:
+        return HttpResponse('Error al generar el PDF', status=500)
+    return response

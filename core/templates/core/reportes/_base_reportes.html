@@ -119,6 +119,9 @@
     <a href="{% url 'reporte_descuentos' %}" class="{% if request.resolver_match.url_name == 'reporte_descuentos' %}active{% endif %}">
     🏷️ Descuentos
     </a>
+    <a href="{% url 'reporte_pagos' %}" class="{% if request.resolver_match.url_name == 'reporte_pagos' %}active{% endif %}">
+    💰 Pagos por Fecha
+   </a>
   </nav>
 
   <main class="rep-main">

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        @page { size: A4; margin: 1.5cm; }
+        body { font-family: Arial, sans-serif; font-size: 12px; color: #333; }
+        h2 { text-align: center; margin-bottom: 5px; }
+        .sub { text-align: center; color: #666; font-size: 11px; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background-color: #f0f0f0; font-weight: bold; }
+        .num { text-align: right; }
+        .total-row { background-color: #e8f4ea; font-weight: bold; }
+        .footer { text-align: center; font-size: 10px; color: #999; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+    <h2>INMOLAND Manager</h2>
+    <div class="sub">
+        Reporte de Pagos del {{ fecha_desde|date:"d/m/Y" }} al {{ fecha_hasta|date:"d/m/Y" }}
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Lote / Proyecto</th>
+                <th>Cliente</th>
+                <th>Referencia</th>
+                <th class="num">Monto</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pago in pagos %}
+                <tr>
+                    <td>{{ pago.payment_date|date:"d/m/Y" }}</td>
+                    <td>{{ pago.sale.lot.project.name }} - Lote {{ pago.sale.lot.number }}</td>
+                    <td>{{ pago.sale.client }}</td>
+                    <td>{{ pago.reference|default:"---" }}</td>
+                    <td class="num">${{ pago.amount|floatformat:2 }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center;">No hay pagos en este rango.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="total-row">
+                <td colspan="4">TOTAL RECAUDADO</td>
+                <td class="num">${{ total_recaudado|floatformat:2 }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="footer">
+        Generado automáticamente por INMOLAND Manager - {{ fecha_desde }} al {{ fecha_hasta }}
+    </div>
+
+</body>
+</html>

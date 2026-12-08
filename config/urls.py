@@ -14,6 +14,7 @@ from core.ventas_formularios import nueva_reserva, registrar_venta_final, desist
 from core.reportes_pdf_views import generar_pdf_reserva
 from core.reportes_pdf_views import generar_pdf_minuta
 from core.reportes_pdf_views import generar_pdf_minuta, generar_pdf_recibo
+from core.reportes_views import reporte_pagos, reporte_pagos_pdf
 from core.reportes_views import (
     index as reportes_index,
     cartera as reporte_cartera,
@@ -78,6 +79,8 @@ urlpatterns = [
     path("pdf/minuta/<int:sale_id>/", generar_pdf_minuta, name="pdf_minuta"),
     path("pdf/recibo/<int:payment_id>/", generar_pdf_recibo, name="pdf_recibo"),
     path("reportes/descuentos/", reporte_descuentos, name="reporte_descuentos"),
+    path("reportes/pagos/", reporte_pagos, name="reporte_pagos"),
+    path("reportes/pagos/pdf/", reporte_pagos_pdf, name="reporte_pagos_pdf"),
 ]
 
 if settings.DEBUG:
