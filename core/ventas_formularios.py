@@ -16,6 +16,12 @@ class ReservaForm(forms.ModelForm):
         decimal_places=2, 
         initial=200.00
     )
+
+    # Agrega este campo para la imagen
+    receipt_image = forms.ImageField(
+        label="Comprobante de Reserva (Foto/Transferencia)", 
+        required=False
+    )
     
     # Forzamos el campo de fecha para que sea un calendario visual
     sale_date = forms.DateField(
@@ -61,6 +67,7 @@ class ReservaForm(forms.ModelForm):
                 payment_date=sale.sale_date,
                 reference="Depósito de Reserva",
                 notes="Pago inicial generado automáticamente al hacer la reserva."
+                receipt_image=self.cleaned_data.get('receipt_image') # <-- AQUÍ
             )
             # ---------------------------------------------
 
