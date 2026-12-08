@@ -98,7 +98,7 @@
   {% if saldo > 0 %}
     <div class="pago-card">
       <h2>Nuevo pago</h2>
-      <form method="post" class="pago-form">
+      <form method="post" enctype="multipart/form-data" class="pago-form">
         {% csrf_token %}
 
         <label for="payment_date">Fecha de pago</label>
@@ -115,6 +115,9 @@
 
         <label for="notes">Notas (opcional)</label>
         <textarea id="notes" name="notes" rows="2"></textarea>
+
+        <label for="receipt_image">Comprobante de pago (Foto/Transferencia)</label>
+        <input type="file" id="receipt_image" name="receipt_image" accept="image/*">
 
         <div class="pago-actions">
           <button type="submit" class="btn">Guardar pago</button>

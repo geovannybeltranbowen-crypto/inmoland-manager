@@ -1,4 +1,5 @@
 from decimal import Decimal, InvalidOperation
+import datetime
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -33,6 +34,9 @@ def registrar_pago_cuota(request, installment_id):
         monto_str = (request.POST.get("amount") or "").strip().replace(",", ".")
         referencia = (request.POST.get("reference") or "").strip()
         notas = (request.POST.get("notes") or "").strip()
+        
+        # --- AQUÍ RECIBIMOS LA IMAGEN ---
+        receipt_image = request.FILES.get("receipt_image")
 
         errores = []
 
@@ -42,10 +46,8 @@ def registrar_pago_cuota(request, installment_id):
             errores.append("La fecha de pago es obligatoria.")
         else:
             try:
-                from datetime import date
-
                 partes = fecha_str.split("-")
-                fecha_pago = date(
+                fecha_pago = datetime.date(
                     int(partes[0]), int(partes[1]), int(partes[2])
                 )
             except (ValueError, IndexError):
@@ -91,6 +93,7 @@ def registrar_pago_cuota(request, installment_id):
                     amount=monto,
                     reference=referencia,
                     notes=notas,
+                    receipt_image=receipt_image, # <-- GUARDAMOS LA IMAGEN AQUÍ
                 )
             messages.success(
                 request,
@@ -116,9 +119,8 @@ def anular_pago(request, payment_id):
     cuota_id = pago.installment_id
     monto = pago.amount
 
-    # Guardamos el id de la cuota antes de borrar para volver a su pantalla.
     with transaction.atomic():
-        pago.delete()  # Payment.delete() ya refresca la cuota y la comisión.
+        pago.delete()
 
     messages.success(
         request,
