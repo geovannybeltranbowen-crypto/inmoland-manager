@@ -96,6 +96,8 @@ class LotAdmin(admin.ModelAdmin):
 class ClientAdmin(admin.ModelAdmin):
     list_display = ("first_name", "last_name", "identification", "phone", "email")
     search_fields = ("first_name", "last_name", "identification", "phone", "email")
+     # Esto ordena la lista alfabéticamente por Apellido y luego por Nombre
+    ordering = ("last_name", "first_name")
 
 @admin.register(Seller)
 class SellerAdmin(admin.ModelAdmin):
