@@ -491,7 +491,7 @@ class PaymentAdmin(admin.ModelAdmin):
     search_fields = ("sale__lot__number", "reference", "sale__client__first_name", "sale__client__last_name")
     
     # Aquí le decimos que TODOS los campos se puedan editar
-    fields = ("sale", "installment", "payment_date", "amount", "reference", "notes")
+    fields = ("sale", "installment", "payment_date", "amount", "reference", "receipt_image", "notes")
     
     # Esto permite que los campos se guarden correctamente al editarlos
     def get_readonly_fields(self, request, obj=None):

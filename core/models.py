@@ -392,6 +392,13 @@ class Payment(models.Model):
     amount = models.DecimalField("Monto pagado", max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     reference = models.CharField("Referencia / comprobante", max_length=255, blank=True)
     notes = models.TextField("Notas", blank=True)
+    receipt_image = models.ImageField(
+        "Comprobante de pago", 
+        upload_to="comprobantes/", 
+        blank=True, 
+        null=True,
+        help_text="Sube la foto o captura de la transferencia/depósito."
+    )
 
     class Meta:
         ordering = ["-payment_date", "-id"]
