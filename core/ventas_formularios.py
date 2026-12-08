@@ -66,7 +66,7 @@ class ReservaForm(forms.ModelForm):
                 amount=self.cleaned_data['monto_reserva'],
                 payment_date=sale.sale_date,
                 reference="Depósito de Reserva",
-                notes="Pago inicial generado automáticamente al hacer la reserva."
+                notes="Pago inicial generado automáticamente al hacer la reserva.",
                 receipt_image=self.cleaned_data.get('receipt_image') # <-- AQUÍ
             )
             # ---------------------------------------------
