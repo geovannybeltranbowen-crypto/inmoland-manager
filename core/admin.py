@@ -494,21 +494,47 @@ class InstallmentAdmin(admin.ModelAdmin):
         # Inyectamos CSS y JS directo en la página
         extra_context['custom_css'] = mark_safe('''
             <style>
-                /* Forzar menú y filtros más pequeños */
-                #nav-sidebar { width: 200px !important; flex: 0 0 200px !important; }
-                #changelist-filter { width: 180px !important; flex: 0 0 180px !important; }
-                .main { flex: 1 !important; min-width: 0 !important; overflow-x: auto !important; }
+                /* 1. FORZAR QUE LA COLUMNA DEL NÚMERO SEA MINÚSCULA */
+                th.column-number, td.field-number, 
+                th.column-get_lote_corto, td.field-get_lote_corto {
+                    width: 60px !important;
+                    max-width: 60px !important;
+                    min-width: 60px !important;
+                    text-align: center !important;
+                    padding: 5px 2px !important;
+                }
+
+                /* 2. FORZAR QUE LA COLUMNA DEL BOTÓN DE PAGO SEA SIEMPRE VISIBLE Y ANCHA */
+                th.column-registrar_pago_link, td.field-registrar_pago_link {
+                    width: 100px !important;
+                    min-width: 100px !important;
+                    text-align: center !important;
+                    position: sticky;
+                    right: 0;
+                    background-color: #1a1a1a; /* Color de fondo para que no se transparente */
+                    z-index: 10;
+                    border-left: 1px solid #444;
+                }
+
+                /* 3. Hacer que los botones se vean bien en esa columna */
+                td.field-registrar_pago_link .button {
+                    display: block;
+                    padding: 6px !important;
+                    font-size: 12px !important;
+                    white-space: nowrap;
+                    margin: 0 auto;
+                }
+
+                /* 4. Ocultar el scroll horizontal feo y hacer que la tabla se ajuste */
+                .change-list .results {
+                    overflow-x: auto !important;
+                }
                 
-                /* Achicar la columna del número de cuota */
-                #result_list th.column-number, #result_list td.field-number { width: 60px !important; }
-                
-                /* Arreglar botones */
-                #result_list td .button { display: inline-block; margin: 0; padding: 4px 8px !important; font-size: 11px !important; }
-                
-                /* En móviles, ocultar filtros y menú */
-                @media (max-width: 1024px) {
-                    #nav-sidebar, #changelist-filter { display: none !important; }
-                    .main { width: 100% !important; }
+                /* 5. Evitar que el nombre del cliente ocupe mucho espacio */
+                td.field-get_client {
+                    max-width: 150px;
+                    white-space: normal !important;
+                    word-wrap: break-word;
                 }
             </style>
         ''')
