@@ -1,9 +1,11 @@
 from decimal import Decimal
+from datetime import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, DecimalField, F, Max, Min, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import render
+from django.utils import timezone
 
 from .models import Commission, Installment, Lot, Payment, Project, Sale, Seller
 
@@ -962,7 +964,7 @@ def descuentos(request):
         "por_proyecto": por_proyecto_qs,
     }
     return render(request, "core/reportes/descuentos.html", contexto)
-from datetime import datetime
+
 
 @login_required
 def reporte_pagos(request):
