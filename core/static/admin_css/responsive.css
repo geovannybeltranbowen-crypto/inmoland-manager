@@ -1,0 +1,51 @@
+/* =========================================
+   MEJORAS VISUALES PARA EL ADMIN DE DJANGO
+   ========================================= */
+
+/* 1. Hacer que la tabla de resultados sea más ancha en móviles y permita scroll suave */
+#result_list {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+/* 2. El contenedor principal del cambio (change_list) */
+.change-list .results {
+    overflow-x: auto; /* Permite el scroll horizontal */
+    -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
+    width: 100%;
+    display: block;
+}
+
+/* 3. Forzar que la tabla no se aplaste y que sus columnas tengan un tamaño mínimo */
+#result_list th, #result_list td {
+    min-width: 100px; /* Ajusta según necesites */
+    white-space: nowrap; /* Evita que el texto se rompa en varias líneas */
+}
+
+/* 4. Hacer que los botones de acción (Pagar, Recibo) no se escondan */
+#result_list td .button {
+    display: inline-block;
+    margin: 2px;
+    font-size: 11px;
+    padding: 4px 8px !important;
+}
+
+/* 5. En pantallas muy pequeñas (móviles), hacemos que la tabla se vea mejor */
+@media (max-width: 768px) {
+    /* Hacer que el scroll horizontal sea más visible */
+    .change-list .results {
+        border: 1px solid #ddd;
+        padding-bottom: 10px;
+    }
+    
+    /* Reducir el padding de las celdas para que quepa más info */
+    #result_list th, #result_list td {
+        padding: 6px 4px;
+        font-size: 12px;
+    }
+    
+    /* Si hay demasiados filtros, que no estorben */
+    #changelist-filter {
+        display: none; /* Ocultamos los filtros laterales en móviles para ganar espacio */
+    }
+}

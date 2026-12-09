@@ -373,6 +373,11 @@ class SaleAdmin(admin.ModelAdmin):
             obj.id
         )
     readonly_fields = ("discount_amount",)
+    class Media:
+        css = {
+            'all': ('admin_css/responsive.css',)
+        }
+        js = ('admin_css/scroll_tabla.js',)
 
 
 class InstallmentClientFilter(admin.SimpleListFilter):
