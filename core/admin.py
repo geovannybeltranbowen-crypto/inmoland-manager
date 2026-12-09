@@ -488,6 +488,31 @@ class InstallmentAdmin(admin.ModelAdmin):
             'href="{}">💵 Pagar</a>',
             url,
         )
+    def changelist_view(self, request, extra_context=None):
+        from django.utils.safestring import mark_safe
+        extra_context = extra_context or {}
+        # Inyectamos CSS y JS directo en la página
+        extra_context['custom_css'] = mark_safe('''
+            <style>
+                /* Forzar menú y filtros más pequeños */
+                #nav-sidebar { width: 200px !important; flex: 0 0 200px !important; }
+                #changelist-filter { width: 180px !important; flex: 0 0 180px !important; }
+                .main { flex: 1 !important; min-width: 0 !important; overflow-x: auto !important; }
+                
+                /* Achicar la columna del número de cuota */
+                #result_list th.column-number, #result_list td.field-number { width: 60px !important; }
+                
+                /* Arreglar botones */
+                #result_list td .button { display: inline-block; margin: 0; padding: 4px 8px !important; font-size: 11px !important; }
+                
+                /* En móviles, ocultar filtros y menú */
+                @media (max-width: 1024px) {
+                    #nav-sidebar, #changelist-filter { display: none !important; }
+                    .main { width: 100% !important; }
+                }
+            </style>
+        ''')
+        return super().changelist_view(request, extra_context)
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
