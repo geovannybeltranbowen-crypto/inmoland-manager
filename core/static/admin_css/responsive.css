@@ -1,51 +1,59 @@
 /* =========================================
-   MEJORAS VISUALES PARA EL ADMIN DE DJANGO
+   DISEÑO ADAPTATIVO PARA INMOLAND MANAGER
    ========================================= */
 
-/* 1. Hacer que la tabla de resultados sea más ancha en móviles y permita scroll suave */
+/* 1. Arreglar el contenedor principal para que no se desborde */
+#container {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+/* 2. Hacer que el menú lateral sea más estrecho */
+#nav-sidebar {
+    width: 200px !important; /* Antes era más ancho */
+    flex: 0 0 200px !important;
+}
+
+/* 3. El contenido principal ocupa el resto */
+.main {
+    flex: 1 !important;
+    min-width: 0 !important; /* Permite que la tabla se encoja */
+    overflow-x: auto !important;
+}
+
+/* 4. La tabla de resultados ocupa todo el ancho disponible */
 #result_list {
-    width: 100%;
-    border-collapse: collapse;
+    width: 100% !important;
 }
 
-/* 2. El contenedor principal del cambio (change_list) */
-.change-list .results {
-    overflow-x: auto; /* Permite el scroll horizontal */
-    -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
-    width: 100%;
-    display: block;
-}
-
-/* 3. Forzar que la tabla no se aplaste y que sus columnas tengan un tamaño mínimo */
-#result_list th, #result_list td {
-    min-width: 100px; /* Ajusta según necesites */
-    white-space: nowrap; /* Evita que el texto se rompa en varias líneas */
-}
-
-/* 4. Hacer que los botones de acción (Pagar, Recibo) no se escondan */
+/* 5. Hacer que los botones de acción (Pagar, Recibo) se vean bien en la tabla */
 #result_list td .button {
     display: inline-block;
-    margin: 2px;
-    font-size: 11px;
+    margin: 0;
     padding: 4px 8px !important;
+    font-size: 11px !important;
+    white-space: nowrap; /* Evita que el botón se parta en dos líneas */
 }
 
-/* 5. En pantallas muy pequeñas (móviles), hacemos que la tabla se vea mejor */
-@media (max-width: 768px) {
-    /* Hacer que el scroll horizontal sea más visible */
-    .change-list .results {
-        border: 1px solid #ddd;
-        padding-bottom: 10px;
+/* 6. Reducir el ancho de la columna de número de cuota (y otras) */
+#result_list th.column-number, 
+#result_list td.field-number {
+    width: 60px !important; /* Forzamos un ancho pequeño */
+}
+
+/* 7. Ajustar los filtros laterales para que no ocupen tanto espacio */
+#changelist-filter {
+    width: 180px !important;
+    flex: 0 0 180px !important;
+}
+
+/* 8. Si la pantalla es pequeña (tablet o celular), escondemos los filtros y el menú */
+@media (max-width: 1024px) {
+    #nav-sidebar, #changelist-filter {
+        display: none !important; /* Se ocultan para dar espacio a la tabla */
     }
     
-    /* Reducir el padding de las celdas para que quepa más info */
-    #result_list th, #result_list td {
-        padding: 6px 4px;
-        font-size: 12px;
-    }
-    
-    /* Si hay demasiados filtros, que no estorben */
-    #changelist-filter {
-        display: none; /* Ocultamos los filtros laterales en móviles para ganar espacio */
+    .main {
+        width: 100% !important;
     }
 }
