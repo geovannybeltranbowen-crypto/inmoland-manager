@@ -85,6 +85,14 @@
     <div class="detalle">Dinero cedido en rebajas.</div>
     <div style="margin-top:10px"><a href="{% url 'reporte_descuentos' %}" class="btn">Abrir</a></div>
   </div>
+    <div class="rep-card">
+    <div class="sub">Estado de Cuenta por Lote</div>
+    <div class="metric">R10</div>
+    <div class="detalle">Cuotas pagadas, pendientes, vencidas y mora por lote.</div>
+    <div style="margin-top:10px">
+      <a href="{% url 'reporte_estado_cuenta_lote' %}" class="btn">Abrir</a>
+    </div>
+  </div>
 
 </div>
 {% endblock %}

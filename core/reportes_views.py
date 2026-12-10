@@ -19,7 +19,7 @@ def index(request):
     return render(request, "core/reportes/index.html")
 
 
-@login_required
+
 @login_required
 def cartera(request):
     """
@@ -1038,3 +1038,96 @@ def reporte_pagos_pdf(request):
     if pisa_status.err:
         return HttpResponse('Error al generar el PDF', status=500)
     return response
+# ─────────────────────────────────────────────────────────────
+# R10 — ESTADO DE CUENTA POR LOTE
+# ─────────────────────────────────────────────────────────────
+@login_required
+def estado_cuenta_lote(request):
+    """
+    R10 — Estado de cuenta por lote.
+    Muestra cuotas pagadas/pendientes/vencidas, mora y pagos registrados.
+    - ?lote=<id>  → muestra ese lote
+    - sin filtro  → muestra selector
+    """
+    from django.shortcuts import get_object_or_404
+    from django.utils import timezone
+
+    lote_id = request.GET.get("lote", "").strip()
+    lote = None
+    venta = None
+    cuotas = []
+    pagos = []
+    resumen = {}
+
+    lotes_con_venta = (
+        Lot.objects.filter(sales__isnull=False)
+        .select_related("project")
+        .distinct()
+        .order_by("project__name", "block", "number")
+    )
+
+    if lote_id:
+        lote = get_object_or_404(Lot, pk=lote_id)
+        venta = (
+            Sale.objects.filter(lot=lote)
+            .select_related("client", "seller", "lot", "lot__project")
+            .order_by("-sale_date")
+            .first()
+        )
+
+        if venta:
+            hoy = timezone.localdate()
+
+            cuotas = list(
+                venta.installments.annotate(
+                    pagado=Coalesce(
+                        Sum("payments__amount"),
+                        Decimal("0.00"),
+                        output_field=DecimalField(max_digits=14, decimal_places=2),
+                    )
+                ).order_by("number")
+            )
+
+            pagos = list(
+                venta.payments.select_related("installment")
+                .order_by("-payment_date", "-id")
+            )
+
+            cuotas_vencidas = [
+                c for c in cuotas
+                if c.due_date < hoy and c.remaining_amount > 0
+            ]
+            dias_max_atraso = max(
+                [(hoy - c.due_date).days for c in cuotas_vencidas],
+                default=0,
+            )
+            monto_mora = sum(
+                (c.remaining_amount for c in cuotas_vencidas),
+                Decimal("0.00"),
+            )
+
+            resumen = {
+                "precio_final": venta.final_price,
+                "abono_inicial": venta.initial_payment,
+                "total_pagado": venta.total_paid,
+                "saldo_pendiente": venta.final_price - venta.total_paid,
+                "porcentaje_pagado": venta.paid_percentage,
+                "num_cuotas": len(cuotas),
+                "cuotas_pagadas": sum(
+                    1 for c in cuotas if c.status == Installment.Status.PAID
+                ),
+                "cuotas_vencidas": len(cuotas_vencidas),
+                "monto_mora": monto_mora,
+                "dias_max_atraso": dias_max_atraso,
+            }
+
+    contexto = {
+        "lotes_con_venta": lotes_con_venta,
+        "lote": lote,
+        "venta": venta,
+        "cuotas": cuotas,
+        "pagos": pagos,
+        "resumen": resumen,
+        "hoy": timezone.localdate(),
+    }
+    return render(request, "core/reportes/estado_cuenta_lote.html", contexto)

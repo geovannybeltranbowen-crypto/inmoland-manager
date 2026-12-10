@@ -28,6 +28,7 @@ from core.reportes_views import (
     sri_excel as reporte_sri_excel,
     descuentos as reporte_descuentos,
 )
+from core.reportes_views import estado_cuenta_lote as reporte_estado_cuenta_lote
 from django.contrib import admin
 admin.site.site_url = "/"
 
@@ -81,6 +82,7 @@ urlpatterns = [
     path("reportes/descuentos/", reporte_descuentos, name="reporte_descuentos"),
     path("reportes/pagos/", reporte_pagos, name="reporte_pagos"),
     path("reportes/pagos/pdf/", reporte_pagos_pdf, name="reporte_pagos_pdf"),
+    path("reportes/estado-cuenta-lote/", reporte_estado_cuenta_lote, name="reporte_estado_cuenta_lote"),
 ]
 
 if settings.DEBUG:

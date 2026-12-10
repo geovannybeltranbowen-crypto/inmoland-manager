@@ -61,3 +61,7 @@ desktop.ini
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Contexto IA generado localmente
+CONTEXTO_IA.txt
+generar_contexto.ps1

@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "django.contrib.humanize",
     'cloudinary_storage',      # <-- ANTES de staticfiles
     "django.contrib.staticfiles",
     'cloudinary',
