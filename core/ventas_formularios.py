@@ -27,7 +27,8 @@ class ReservaForm(forms.ModelForm):
     sale_date = forms.DateField(
         label="Fecha de la Reserva / Venta",
         widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-        input_formats=['%Y-%m-%d']
+        input_formats=['%Y-%m-%d', '%d/%m/%Y'], # Acepta ambos formatos
+        required=False # Lo hacemos opcional por si acaso
     )
     
     class Meta:
@@ -87,13 +88,35 @@ def nueva_reserva(request):
             initial_data['lot'] = lote.id
         except Lot.DoesNotExist:
             pass
-
-    if request.method == 'POST':
-        form = ReservaForm(request.POST, request.FILES)
-        if form.is_valid():
-            form.save()
-            messages.success(request, "Reserva registrada correctamente. El lote está separado.")
-            return redirect('admin:core_sale_changelist')
+        if request.method == 'POST':
+            form = ReservaForm(request.POST, request.FILES)
+            if form.is_valid():
+                venta = form.save(commit=False) # 1. Pausamos el guardado
+            
+                 # 2. Atrapamos la fecha del calendario de tu HTML
+                fecha_del_calendario = request.POST.get('sale_date')
+                if fecha_del_calendario:
+                    venta.sale_date = fecha_del_calendario # 3. Se la asignamos a la venta
+                
+                    venta.save() # 4. Ahora sí guardamos con la fecha correcta
+                    form.save_m2m() # (por si acaso)
+            
+                     # 5. IMPORTANTE: Como usamos commit=False, tenemos que crear el Pago y actualizar el lote manualmente aquí
+                    # (Esto es lo que hacía tu form.save() automáticamente)
+                    Payment.objects.create(
+                       sale=venta,
+                        amount=venta.initial_payment,
+                        payment_date=venta.sale_date,
+                        reference="Depósito de Reserva",
+                        notes="Pago inicial generado automáticamente al hacer la reserva.",
+                        receipt_image=form.cleaned_data.get('receipt_image')
+                    )
+                    venta.lot.status = Lot.Status.RESERVED
+                    venta.lot.save()
+            
+                    messages.success(request, "Reserva registrada correctamente. El lote está separado.")
+                    return redirect('admin:core_sale_changelist')            
+    
     else:
         # Pasamos los datos iniciales al formulario para que aparezca el lote ya seleccionado
         form = ReservaForm(initial=initial_data)
