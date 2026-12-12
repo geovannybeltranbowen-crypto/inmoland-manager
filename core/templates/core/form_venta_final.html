@@ -63,12 +63,13 @@
             <div>
                 {{ form.initial_payment.label_tag }} 
                 {{ form.initial_payment }}
-                <small class="texto-ayuda">Si es crédito, pon aquí el abono inicial.</small>
+                <small class="texto-ayuda">Deja en 0 si vas a usar cuotas irregulares.</small>
             </div>
             
             <div>
                 {{ form.fecha_pago_contado.label_tag }}
-                <input type="date" name="fecha_pago_contado" id="id_fecha_pago_contado" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                <!-- AQUÍ ESTÁ TU DATEPICKER 1 -->
+                <input type="date" name="fecha_pago_contado" id="id_fecha_pago_contado" style="width: 100%; padding: 10px 12px; border: 2px solid #999; border-radius: 6px; height: 45px; font-size: 16px;">
             </div>
 
             <div>
@@ -89,6 +90,7 @@
         <div class="fila-doble" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px;">
             <div>
                 {{ form.first_due_date.label_tag }} 
+                <!-- AQUÍ ESTÁ TU DATEPICKER 2 -->
                 <input type="date" name="first_due_date" id="id_first_due_date" style="width: 100%; padding: 10px 12px; border: 2px solid #999; border-radius: 6px; height: 45px; font-size: 16px;">
                 <small class="texto-ayuda">Fecha de la primera cuota del crédito.</small>
             </div>
@@ -123,13 +125,42 @@
     </form>
 </div>
 
+<!-- TUS SCRIPTS INTACTOS -->
 <script>
+    // Script para el datepicker de fecha de pago
     document.addEventListener("DOMContentLoaded", function() {
-        // Lógica para ocultar campos de crédito
+        const dateInput = document.getElementById("id_fecha_pago_contado");
+        if (dateInput) {
+            dateInput.addEventListener("click", function() {
+                if (this.showPicker) { this.showPicker(); }
+            });
+            if (!dateInput.value) {
+                const today = new Date().toISOString().split('T')[0];
+                dateInput.value = today;
+            }
+        }
+    });
+
+    // Script para el datepicker del primer vencimiento
+    document.addEventListener("DOMContentLoaded", function() {
+        const dateInput = document.getElementById("id_first_due_date");
+        if (dateInput) {
+            dateInput.type = "date";
+            dateInput.addEventListener("click", function() {
+                if (this.showPicker) { this.showPicker(); }
+            });
+        }
+    });
+
+    // Script para ocultar campos de crédito al elegir contado
+    document.addEventListener("DOMContentLoaded", function() {
         const saleTypeSelect = document.querySelector("#id_sale_type");
         function toggleCreditFields() {
             const isCash = saleTypeSelect.value === "cash";
-            const creditFields = ["id_credit_months", "id_interest_type", "id_monthly_interest_rate", "id_first_due_date", "id_initial_irregular_payments"];
+            const creditFields = [
+                "id_credit_months", "id_interest_type", "id_monthly_interest_rate", 
+                "id_first_due_date", "id_initial_irregular_payments"
+            ];
             creditFields.forEach(fieldId => {
                 const input = document.getElementById(fieldId);
                 if (input) {
