@@ -154,4 +154,42 @@
         }
     });
 </script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const saleTypeSelect = document.querySelector("#id_sale_type");
+        
+        // Función para ocultar/mostrar los campos de crédito
+        function toggleCreditFields() {
+            const isCash = saleTypeSelect.value === "cash";
+            
+            // Lista de los IDs de los campos de crédito en Django
+            const creditFields = [
+                "id_credit_months", 
+                "id_interest_type", 
+                "id_monthly_interest_rate", 
+                "id_first_due_date", 
+                "id_initial_irregular_payments"
+            ];
+            
+            creditFields.forEach(fieldId => {
+                const input = document.getElementById(fieldId);
+                if (input) {
+                    // Buscamos el div contenedor (Django envuelve los campos en un div)
+                    const wrapper = input.closest('.form-row') || input.closest('div');
+                    if (wrapper) {
+                        wrapper.style.display = isCash ? "none" : "block";
+                    }
+                }
+            });
+        }
+
+        // Ejecutar al cargar la página
+        if (saleTypeSelect) {
+            toggleCreditFields();
+            // Ejecutar cada vez que el usuario cambie entre Contado y Crédito
+            saleTypeSelect.addEventListener("change", toggleCreditFields);
+        }
+    });
+</script>
 {% endblock %}
