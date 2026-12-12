@@ -235,20 +235,23 @@ def registrar_venta_final(request, lot_id):
     if request.method == 'POST':
         form = VentaFinalForm(request.POST, lot=lot)
         if form.is_valid():
-            # 1. Buscamos si había una reserva y guardamos su monto
+            # 1. Buscamos si había una reserva y guardamos sus datos en memoria
             monto_reserva = Decimal("0.00")
+            fecha_original_reserva = None
+            
             if reserva_existente:
                 monto_reserva = reserva_existente.initial_payment
-                reserva_existente.delete() # Borramos la reserva vieja
+                fecha_original_reserva = reserva_existente.sale_date # <-- GUARDAMOS LA FECHA AQUÍ
+                reserva_existente.delete() # Ahora sí, borramos
             
-                       # 2. Creamos la nueva venta
+            # 2. Creamos la nueva venta
             sale = form.save(commit=False)
             sale.lot = lot
             sale.etapa = Sale.Etapa.PROMESA
             
-            # HEREDAMOS LA FECHA DE LA RESERVA SI EXISTE
-            if reserva_existente:
-                sale.sale_date = reserva_existente.sale_date
+            # HEREDAMOS LA FECHA (ahora sí funciona porque la guardamos antes)
+            if fecha_original_reserva:
+                sale.sale_date = fecha_original_reserva
             else:
                 sale.sale_date = timezone.localdate()
             
@@ -267,8 +270,8 @@ def registrar_venta_final(request, lot_id):
                     sale=sale,
                     amount=monto_reserva,
                     payment_date=sale.sale_date,
-                    reference="Pago de Reserva (Traspasado)",
-                    notes="Registro automático de la reserva anterior."
+                    reference="Pago de Reserva",
+                    notes="Pago inicial de la reserva."
                 )
 
             # 5. Actualizamos el lote
