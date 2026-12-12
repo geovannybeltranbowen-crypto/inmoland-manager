@@ -284,38 +284,44 @@ def registrar_venta_final(request, lot_id):
             
             sale.save()
 
-            # 4. Guardamos el pago de la reserva usando la referencia original
+                        # 4. Guardamos los pagos en el historial (PRIMERO EL PAGO)
             if monto_reserva > 0:
                 Payment.objects.create(
                     sale=sale,
                     amount=monto_reserva,
-                    payment_date=sale.sale_date,
-                    reference=ref_original_reserva, # <-- AQUÍ SE GUARDA TU TEXTO
+                    payment_date=fecha_pago_real,
+                    reference=ref_original_reserva,
                     notes="Pago inicial de la reserva."
                 )
             else:
-                # Si es VENTA AL CONTADO DIRECTA, registramos el pago completo
                 if abono_formulario > 0:
                     Payment.objects.create(
                         sale=sale,
-                        amount=sale.initial_payment, # Guarda el abono inicial que pusiste en el form
+                        amount=abono_formulario,
                         payment_date=fecha_pago_real,
-                        reference="Venta al contado", # O el texto que prefieras
-                        notes="Pago registrado automáticamente por venta al contado."
-                    )    
+                        reference="Abono Inicial",
+                        notes="Pago registrado al crear la venta."
+                    )
 
             # 5. Actualizamos el lote
             lot.status = Lot.Status.PROMISE if sale.sale_type == Sale.SaleType.CREDIT else Lot.Status.CASH
             lot.save()
 
-            # 6. Generar cuotas
+            # 6. GENERAR CUOTAS (AQUÍ ESTABA EL ERROR, FALTABA ESTO)
             if sale.sale_type == Sale.SaleType.CREDIT:
                 try:
+                    # Borramos cuotas viejas por si acaso
                     sale.installments.all().delete()
+                    # Generamos el calendario de cuotas
                     sale.generate_installments()
-                    messages.success(request, "Venta registrada a crédito. La reserva se ha sumado al abono inicial.")
+                    
+                    # Refrescamos el estado de las cuotas (para que la 1ra cuota se marque como pagada con el abono)
+                    for cuota in sale.installments.all():
+                        cuota.refresh_status()
+
+                    messages.success(request, "Venta a crédito registrada. Cuotas generadas correctamente.")
                 except Exception as e:
-                    messages.warning(request, f"Venta guardada, pero no se pudieron generar las cuotas: {e}")
+                    messages.warning(request, f"Venta guardada, pero error al generar cuotas: {e}")
             else:
                 messages.success(request, "Venta al contado registrada correctamente.")
 
