@@ -146,7 +146,7 @@ def nueva_reserva(request):
 class VentaFinalForm(forms.ModelForm):
 
     first_due_date = forms.CharField(label="Fecha de Primer Vencimiento", required=False)
-
+    fecha_pago_contado = forms.CharField(label="Fecha de Pago (solo para contado)", required=False)
 
     # Usamos CharField para que Django no intente validar los decimales automáticamente
     final_price = forms.CharField(label="Precio Final Acordado ($)", required=True)
@@ -262,6 +262,18 @@ def registrar_venta_final(request, lot_id):
                 sale.sale_date = fecha_original_reserva
             else:
                 sale.sale_date = timezone.localdate()
+
+            # --- NUEVO: CAPTURAMOS LA FECHA DE PAGO DEL FORMULARIO ---
+            fecha_pago_form = form.cleaned_data.get('fecha_pago_contado')
+            if fecha_pago_form:
+                import datetime
+                try:
+                    fecha_pago_real = datetime.datetime.strptime(fecha_pago_form, '%Y-%m-%d').date()
+                except ValueError:
+                    fecha_pago_real = sale.sale_date
+            else:
+                fecha_pago_real = sale.sale_date
+
             
             # 3. LA MAGIA: Sumamos la reserva al abono inicial
             abono_formulario = Decimal(str(sale.initial_payment or 0))
@@ -286,7 +298,7 @@ def registrar_venta_final(request, lot_id):
                 Payment.objects.create(
                     sale=sale,
                     amount=sale.initial_payment, # Guarda el abono inicial que pusiste en el form
-                    payment_date=sale.sale_date,
+                    payment_date=fecha_pago_real,
                     reference="Venta al contado", # O el texto que prefieras
                     notes="Pago registrado automáticamente por venta al contado."
                 )    

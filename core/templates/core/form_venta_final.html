@@ -64,6 +64,29 @@
                 {{ form.initial_payment }}
                 <small class="texto-ayuda">Deja en 0 si vas a usar cuotas irregulares.</small>
             </div>
+            
+            <div>
+                {{ form.fecha_pago_contado.label_tag }}
+                <input type="date" name="fecha_pago_contado" id="id_fecha_pago_contado" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            </div>
+
+        <script>
+            // Script para que se abra el calendario al hacer clic
+            document.addEventListener("DOMContentLoaded", function() {
+                const dateInput = document.getElementById("id_fecha_pago_contado");
+                if (dateInput) {
+                    dateInput.addEventListener("click", function() {
+                        if (this.showPicker) { this.showPicker(); }
+                    });
+                    // Poner la fecha de hoy por defecto
+                    if (!dateInput.value) {
+                        const today = new Date().toISOString().split('T')[0];
+                        dateInput.value = today;
+                    }
+                }
+            });
+        </script>
+
             <div>
                 {{ form.credit_months.label_tag }} 
                 {{ form.credit_months }}
