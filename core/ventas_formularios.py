@@ -241,11 +241,16 @@ def registrar_venta_final(request, lot_id):
                 monto_reserva = reserva_existente.initial_payment
                 reserva_existente.delete() # Borramos la reserva vieja
             
-            # 2. Creamos la nueva venta
+                       # 2. Creamos la nueva venta
             sale = form.save(commit=False)
             sale.lot = lot
             sale.etapa = Sale.Etapa.PROMESA
-            sale.sale_date = timezone.localdate()
+            
+            # HEREDAMOS LA FECHA DE LA RESERVA SI EXISTE
+            if reserva_existente:
+                sale.sale_date = reserva_existente.sale_date
+            else:
+                sale.sale_date = timezone.localdate()
             
             # 3. LA MAGIA: Sumamos la reserva al abono inicial
             abono_formulario = Decimal(str(sale.initial_payment or 0))
