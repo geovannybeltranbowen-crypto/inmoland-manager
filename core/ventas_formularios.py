@@ -275,6 +275,8 @@ def registrar_venta_final(request, lot_id):
 
                     if sale.sale_type == Sale.SaleType.CREDIT:
                         sale.generate_installments()
+                        for cuota in sale.installments.all():
+                            cuota.refresh_status()
 
                     sale.refresh_commission()
 

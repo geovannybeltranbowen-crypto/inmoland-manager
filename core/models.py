@@ -217,12 +217,10 @@ class Sale(models.Model):
     
     @property
     def total_paid(self):
-        """Abono inicial más pagos posteriores registrados."""
-        payments_total = self.payments.aggregate(
+        """Suma de todos los pagos registrados."""
+        return self.payments.aggregate(
             total=models.Sum("amount")
         )["total"] or Decimal("0.00")
-
-        return self.initial_payment + payments_total
 
     @property
     def paid_percentage(self):
