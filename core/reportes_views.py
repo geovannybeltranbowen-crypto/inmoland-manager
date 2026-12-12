@@ -1041,13 +1041,14 @@ def reporte_pagos_pdf(request):
 # ─────────────────────────────────────────────────────────────
 # R10 — ESTADO DE CUENTA POR LOTE
 # ─────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────
+# R10 — ESTADO DE CUENTA POR LOTE
+# ─────────────────────────────────────────────────────────────
 @login_required
 def estado_cuenta_lote(request):
     """
     R10 — Estado de cuenta por lote.
     Muestra cuotas pagadas/pendientes/vencidas, mora y pagos registrados.
-    - ?lote=<id>  → muestra ese lote
-    - sin filtro  → muestra selector
     """
     from django.shortcuts import get_object_or_404
     from django.utils import timezone
@@ -1106,12 +1107,22 @@ def estado_cuenta_lote(request):
                 Decimal("0.00"),
             )
 
+            # --- AQUÍ ESTÁ LA CORRECCIÓN MATEMÁTICA ---
+            # Sumamos absolutamente todos los pagos registrados en la tabla
+            total_pagado_real = sum((p.amount for p in pagos), Decimal("0.00"))
+            
+            # Calculamos el porcentaje
+            if venta.final_price > 0:
+                porcentaje_pagado = (total_pagado_real * Decimal("100") / venta.final_price)
+            else:
+                porcentaje_pagado = Decimal("0.00")
+
             resumen = {
                 "precio_final": venta.final_price,
                 "abono_inicial": venta.initial_payment,
-                "total_pagado": venta.total_paid,
-                "saldo_pendiente": venta.final_price - venta.total_paid,
-                "porcentaje_pagado": venta.paid_percentage,
+                "total_pagado": total_pagado_real,  # <-- Usamos el total real
+                "saldo_pendiente": venta.final_price - total_pagado_real, # <-- Saldo real
+                "porcentaje_pagado": porcentaje_pagado,
                 "num_cuotas": len(cuotas),
                 "cuotas_pagadas": sum(
                     1 for c in cuotas if c.status == Installment.Status.PAID
