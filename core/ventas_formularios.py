@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.utils import timezone
 from .models import Sale, Lot, Client, Seller, Payment
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from django.db import transaction
 
 # ==========================================
 # 1. FORMULARIO Y VISTA DE RESERVA
@@ -209,19 +210,20 @@ class VentaFinalForm(forms.ModelForm):
         cleaned_data = super().clean()
         sale_type = cleaned_data.get('sale_type')
         final_price = cleaned_data.get('final_price')
-        initial_payment = cleaned_data.get('initial_payment')
+        abono = cleaned_data.get('initial_payment') or Decimal('0.00')
 
-        # Validación para ventas al CONTADO
-        if sale_type == Sale.SaleType.CASH:
-            if final_price and initial_payment != final_price:
-                self.add_error('initial_payment', f'Para ventas de contado, el abono debe ser igual al precio final (${final_price}).')
+        reserva = self.lot.sales.filter(etapa=Sale.Etapa.RESERVA).first()
+        monto_reserva = reserva.initial_payment if reserva else Decimal('0.00')
+        total = abono + monto_reserva
 
-        # Validación para ventas a CRÉDITO
-        if sale_type == Sale.SaleType.CREDIT:
-            if final_price and initial_payment and initial_payment > final_price:
-                self.add_error('initial_payment', 'El abono no puede ser mayor al precio final.')
-            if not cleaned_data.get('credit_months') or cleaned_data.get('credit_months') < 1:
-                self.add_error('credit_months', 'Debe indicar un plazo válido en meses para el crédito.')
+        if final_price:
+            if sale_type == Sale.SaleType.CASH and total != final_price:
+                self.add_error('initial_payment', f'Para contado debe ingresar ${final_price - monto_reserva}.')
+            if sale_type == Sale.SaleType.CREDIT and total > final_price:
+                self.add_error('initial_payment', 'Reserva más abono superan el precio final.')
+
+        if sale_type == Sale.SaleType.CREDIT and not cleaned_data.get('credit_months'):
+            self.add_error('credit_months', 'Indique el plazo en meses.')
 
         return cleaned_data
 
@@ -239,87 +241,47 @@ def registrar_venta_final(request, lot_id):
         if not form.is_valid():
             print("ERRORES DEL FORMULARIO:", form.errors)
             messages.error(request, f"Error en el formulario: {form.errors}")
+        
         else:
-            # 1. Datos de la reserva
-            monto_reserva = Decimal("0.00")
-            fecha_original_reserva = None
-            ref_original_reserva = ""
-            
-            if reserva_existente:
-                monto_reserva = reserva_existente.initial_payment
-                fecha_original_reserva = reserva_existente.sale_date
-                primer_pago = reserva_existente.payments.first()
-                if primer_pago and primer_pago.reference:
-                    ref_original_reserva = primer_pago.reference
-                reserva_existente.delete()
-            
-            # 2. Crear la venta
-            sale = form.save(commit=False)
-            sale.lot = lot
-            sale.etapa = Sale.Etapa.PROMESA
-            
-            # Fecha
-            sale.sale_date = fecha_original_reserva if fecha_original_reserva else timezone.localdate()
-            
-            # Fecha de pago
-            fecha_pago_form = form.cleaned_data.get('fecha_pago_contado')
-            if fecha_pago_form:
-                import datetime
-                try:
-                    fecha_pago_real = datetime.datetime.strptime(fecha_pago_form, '%Y-%m-%d').date()
-                except:
-                    fecha_pago_real = sale.sale_date
-            else:
-                fecha_pago_real = sale.sale_date
+            try:
+                with transaction.atomic():  # si algo falla, no se borra nada
+                    sale = form.save(commit=False)
+                    abono = sale.initial_payment or Decimal('0.00')
+                    monto_reserva = reserva_existente.initial_payment if reserva_existente else Decimal('0.00')
 
-            # 3. Calcular abono inicial
-            abono_formulario = Decimal(str(sale.initial_payment or 0))
-            sale.initial_payment = abono_formulario + monto_reserva
-            
-            sale.final_price = Decimal(str(sale.final_price)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            sale.initial_payment = sale.initial_payment.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            
-            sale.save()
+                    sale.lot = lot
+                    sale.etapa = Sale.Etapa.PROMESA
+                    sale.sale_date = reserva_existente.sale_date if reserva_existente else timezone.localdate()
+                    sale.initial_payment = abono + monto_reserva
+                    sale.save()
 
-            # 4. Guardar el pago
-            if monto_reserva > 0:
-                Payment.objects.create(
-                    sale=sale, amount=monto_reserva, payment_date=fecha_pago_real,
-                    reference=ref_original_reserva, notes="Pago de reserva."
-                )
-            elif abono_formulario > 0:
-                Payment.objects.create(
-                    sale=sale, amount=abono_formulario, payment_date=fecha_pago_real,
-                    reference="Abono Inicial", notes="Pago inicial de la venta."
-                )
+                    if reserva_existente:
+                        # Pasa el pago de la reserva con su fecha, referencia y foto
+                        movidos = reserva_existente.payments.update(sale=sale)
+                        if not movidos and monto_reserva > 0:
+                            Payment.objects.create(
+                                sale=sale, amount=monto_reserva,
+                                payment_date=sale.sale_date, notes="Pago de reserva.")
+                        reserva_existente.delete()
 
-            # 5. Actualizar lote
-            lot.status = Lot.Status.PROMISE if sale.sale_type == Sale.SaleType.CREDIT else Lot.Status.CASH
-            lot.save()
+                    if abono > 0:  # ya no depende de la reserva
+                        Payment.objects.create(
+                            sale=sale, amount=abono,
+                            payment_date=form.cleaned_data.get('fecha_pago_contado') or timezone.localdate(),
+                            reference="Abono Inicial", notes="Pago inicial de la venta.")
 
-            # 6. Generar cuotas y actualizar estados
-            if sale.sale_type == Sale.SaleType.CREDIT:
-                try:
-                    # Eliminamos las cuotas anteriores (si las hay)
-                    sale.installments.all().delete()
-                    
-                    # Generamos las cuotas nuevas
-                    sale.generate_installments()
-                    
-                    # FORZAMOS LA ACTUALIZACIÓN DE CADA CUOTA
-                    for cuota in sale.installments.all():
-                        cuota.refresh_status()
+                    lot.status = Lot.Status.PROMISE if sale.sale_type == Sale.SaleType.CREDIT else Lot.Status.CASH
+                    lot.save()
 
-                    # Forzamos la actualización de la comisión
+                    if sale.sale_type == Sale.SaleType.CREDIT:
+                        sale.generate_installments()
+
                     sale.refresh_commission()
 
-                    messages.success(request, "Venta a crédito registrada. Cuotas generadas correctamente.")
-                except Exception as e:
-                    messages.warning(request, f"Venta guardada, pero error al generar cuotas: {e}")
-            else:
-                messages.success(request, "Venta al contado registrada correctamente.")
-
-            return redirect('admin:core_sale_changelist')
+                messages.success(request, "Venta registrada correctamente.")
+                return redirect('admin:core_sale_changelist')
+            except Exception as e:
+                messages.error(request, f"No se guardó la venta: {e}")
     else:
         form = VentaFinalForm(lot=lot)
 
