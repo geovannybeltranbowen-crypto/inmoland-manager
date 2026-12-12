@@ -3,201 +3,163 @@
 
 {% block titulo_reporte %}Estado de Cuenta por Lote{% endblock %}
 
-{% block content %}
-<div class="container mt-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>📋 Estado de Cuenta por Lote</h2>
-    <a href="{% url 'reportes_index' %}" class="btn btn-secondary">← Volver a Reportes</a>
+{% block reporte %}
+<h1>Estado de Cuenta por Lote</h1>
+
+<div class="rep-filtros">
+  <form method="get" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;">
+    <label>
+      Selecciona un lote
+      <select name="lote" onchange="this.form.submit()">
+        <option value="">-- Selecciona --</option>
+        {% for l in lotes_con_venta %}
+          <option value="{{ l.id }}" {% if lote and lote.id == l.id %}selected{% endif %}>
+            {{ l.project.name }} — Lote {{ l.number }} (Mz {{ l.block|default:"-" }})
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Ver</button>
+  </form>
+</div>
+
+{% if venta %}
+  {# ─── DATOS DEL LOTE Y CLIENTE ──────────────── #}
+  <div class="rep-tabla-card">
+    <h2>Datos del Lote y Cliente</h2>
+    <table>
+      <tr><th>Proyecto</th><td>{{ lote.project.name }}</td>
+          <th>Cliente</th><td>{{ venta.client.first_name }} {{ venta.client.last_name }}</td></tr>
+      <tr><th>Lote</th><td>{{ lote.number }} (Mz {{ lote.block|default:"-" }})</td>
+          <th>Cédula</th><td>{{ venta.client.identification|default:"-" }}</td></tr>
+      <tr><th>Superficie</th><td>{{ lote.area_m2|floatformat:2 }} m²</td>
+          <th>Teléfono</th><td>{{ venta.client.phone|default:"-" }}</td></tr>
+      <tr><th>Vendedor</th><td>{{ venta.seller.name }}</td>
+          <th>Modalidad</th><td>{{ venta.get_sale_type_display }}</td></tr>
+      <tr><th>Fecha venta</th><td>{{ venta.sale_date|date:"d/m/Y" }}</td>
+          <th>Etapa</th><td>{{ venta.get_etapa_display }}</td></tr>
+    </table>
   </div>
 
-  {# ─── SELECTOR DE LOTE ─────────────────────────── #}
-  <form method="get" class="card p-3 mb-4">
-    <div class="row align-items-end">
-      <div class="col-md-8">
-        <label class="form-label fw-bold">Selecciona un lote:</label>
-        <select name="lote" class="form-select" onchange="this.form.submit()">
-          <option value="">-- Selecciona --</option>
-          {% for l in lotes_con_venta %}
-            <option value="{{ l.id }}" {% if lote and lote.id == l.id %}selected{% endif %}>
-              {{ l.project.name }} — Lote {{ l.number }} (Mz {{ l.block|default:"-" }})
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="col-md-4">
-        <button type="submit" class="btn btn-primary w-100">Ver estado de cuenta</button>
-      </div>
+  {# ─── TARJETAS RESUMEN ──────────────────────── #}
+  <div class="rep-cards">
+    <div class="rep-card">
+      <div class="sub">Precio Final</div>
+      <div class="metric">${{ resumen.precio_final|floatformat:2|intcomma }}</div>
     </div>
-  </form>
+    <div class="rep-card">
+      <div class="sub">Total Pagado</div>
+      <div class="metric" style="color:#1f6b3a;">${{ resumen.total_pagado|floatformat:2|intcomma }}</div>
+      <div class="detalle">{{ resumen.porcentaje_pagado|floatformat:2 }}% del total</div>
+    </div>
+    <div class="rep-card">
+      <div class="sub">Saldo Pendiente</div>
+      <div class="metric" style="color:#8a5a00;">${{ resumen.saldo_pendiente|floatformat:2|intcomma }}</div>
+    </div>
+    <div class="rep-card">
+      <div class="sub">En Mora</div>
+      <div class="metric" style="{% if resumen.cuotas_vencidas > 0 %}color:#8a1f1f;{% endif %}">
+        ${{ resumen.monto_mora|floatformat:2|intcomma }}
+      </div>
+      <div class="detalle">{{ resumen.cuotas_vencidas }} cuota(s) · {{ resumen.dias_max_atraso }} días</div>
+    </div>
+  </div>
 
-  {% if venta %}
-    {# ─── DATOS DEL LOTE Y CLIENTE ──────────────── #}
-    <div class="card mb-4">
-      <div class="card-header bg-primary text-white">
-        <strong>Datos del Lote y Cliente</strong>
-      </div>
-      <div class="card-body">
-        <div class="row">
-          <div class="col-md-6">
-            <p><strong>Proyecto:</strong> {{ lote.project.name }}</p>
-            <p><strong>Lote:</strong> {{ lote.number }} (Mz {{ lote.block|default:"-" }})</p>
-            <p><strong>Superficie:</strong> {{ lote.area_m2|floatformat:2 }} m²</p>
-            <p><strong>Vendedor:</strong> {{ venta.seller.name }}</p>
-          </div>
-          <div class="col-md-6">
-            <p><strong>Cliente:</strong> {{ venta.client.first_name }} {{ venta.client.last_name }}</p>
-            <p><strong>Cédula:</strong> {{ venta.client.identification|default:"-" }}</p>
-            <p><strong>Teléfono:</strong> {{ venta.client.phone|default:"-" }}</p>
-            <p><strong>Modalidad:</strong> {{ venta.get_sale_type_display }}</p>
-            <p><strong>Fecha venta:</strong> {{ venta.sale_date|date:"d/m/Y" }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    {# ─── RESUMEN FINANCIERO ────────────────────── #}
-    <div class="row mb-4">
-      <div class="col-md-3">
-        <div class="card text-center border-primary">
-          <div class="card-body">
-            <h6 class="text-muted">Precio Final</h6>
-            <h4>${{ resumen.precio_final|floatformat:2|intcomma }}</h4>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card text-center border-success">
-          <div class="card-body">
-            <h6 class="text-muted">Total Pagado</h6>
-            <h4 class="text-success">${{ resumen.total_pagado|floatformat:2|intcomma }}</h4>
-            <small>({{ resumen.porcentaje_pagado|floatformat:2 }}%)</small>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card text-center border-warning">
-          <div class="card-body">
-            <h6 class="text-muted">Saldo Pendiente</h6>
-            <h4 class="text-warning">${{ resumen.saldo_pendiente|floatformat:2|intcomma }}</h4>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card text-center {% if resumen.cuotas_vencidas > 0 %}border-danger{% else %}border-secondary{% endif %}">
-          <div class="card-body">
-            <h6 class="text-muted">En Mora</h6>
-            <h4 class="{% if resumen.cuotas_vencidas > 0 %}text-danger{% endif %}">
-              ${{ resumen.monto_mora|floatformat:2|intcomma }}
-            </h4>
-            <small>{{ resumen.cuotas_vencidas }} cuota(s) · {{ resumen.dias_max_atraso }} días</small>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    {# ─── ALERTA DE MORA ────────────────────────── #}
-    {% if resumen.cuotas_vencidas > 0 %}
-      <div class="alert alert-danger">
-        ⚠️ <strong>Atención:</strong> Este lote tiene {{ resumen.cuotas_vencidas }} cuota(s) vencida(s)
-        con un monto pendiente de <strong>${{ resumen.monto_mora|floatformat:2 }}</strong>.
-        La cuota más antigua tiene <strong>{{ resumen.dias_max_atraso }} días</strong> de atraso.
-      </div>
-    {% endif %}
-
-    {# ─── TABLA DE CUOTAS ───────────────────────── #}
-    <div class="card mb-4">
-      <div class="card-header bg-dark text-white">
-        <strong>Cuotas Programadas ({{ resumen.cuotas_pagadas }}/{{ resumen.num_cuotas }} pagadas)</strong>
-      </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-sm table-hover mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>#</th>
-                <th>Vencimiento</th>
-                <th class="text-end">Monto</th>
-                <th class="text-end">Pagado</th>
-                <th class="text-end">Saldo</th>
-                <th>Estado</th>
-                <th>Atraso</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for c in cuotas %}
-                <tr class="{% if c.status == 'overdue' %}table-danger{% elif c.status == 'paid' %}table-success{% elif c.status == 'partial' %}table-warning{% endif %}">
-                  <td>{{ c.number }}</td>
-                  <td>{{ c.due_date|date:"d/m/Y" }}</td>
-                  <td class="text-end">${{ c.amount|floatformat:2|intcomma }}</td>
-                  <td class="text-end">${{ c.pagado|floatformat:2|intcomma }}</td>
-                  <td class="text-end">${{ c.remaining_amount|floatformat:2|intcomma }}</td>
-                  <td>
-                    {% if c.status == 'paid' %}<span class="badge bg-success">Pagada</span>
-                    {% elif c.status == 'overdue' %}<span class="badge bg-danger">Vencida</span>
-                    {% elif c.status == 'partial' %}<span class="badge bg-warning text-dark">Parcial</span>
-                    {% else %}<span class="badge bg-secondary">Pendiente</span>{% endif %}
-                  </td>
-                  <td>
-                    {% if c.due_date < hoy and c.remaining_amount > 0 %}
-                      <span class="text-danger">{{ hoy|timeuntil:c.due_date }}</span>
-                    {% else %}—{% endif %}
-                  </td>
-                </tr>
-              {% empty %}
-                <tr><td colspan="7" class="text-center text-muted py-3">No hay cuotas registradas.</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    {# ─── TABLA DE PAGOS ────────────────────────── #}
-    <div class="card mb-4">
-      <div class="card-header bg-success text-white">
-        <strong>Pagos Registrados ({{ pagos|length }})</strong>
-      </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-sm table-hover mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Fecha</th>
-                <th class="text-end">Monto</th>
-                <th>Cuota</th>
-                <th>Referencia</th>
-                <th>Comprobante</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for p in pagos %}
-                <tr>
-                  <td>{{ p.payment_date|date:"d/m/Y" }}</td>
-                  <td class="text-end">${{ p.amount|floatformat:2|intcomma }}</td>
-                  <td>{% if p.installment %}#{{ p.installment.number }}{% else %}Abono inicial{% endif %}</td>
-                  <td>{{ p.reference|default:"-" }}</td>
-                  <td>
-                    {% if p.receipt_image %}
-                      <a href="{{ p.receipt_image.url }}" target="_blank" class="btn btn-sm btn-outline-primary">Ver</a>
-                    {% else %}—{% endif %}
-                  </td>
-                </tr>
-              {% empty %}
-                <tr><td colspan="5" class="text-center text-muted py-3">No hay pagos registrados.</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  {% elif lote %}
-    <div class="alert alert-warning">
-      El lote <strong>{{ lote }}</strong> no tiene ventas registradas.
-    </div>
-  {% else %}
-    <div class="alert alert-info">
-      Selecciona un lote arriba para ver su estado de cuenta.
+  {# ─── ALERTA DE MORA ────────────────────────── #}
+  {% if resumen.cuotas_vencidas > 0 %}
+    <div style="background:#fdecea;color:#8a1f1f;padding:12px 16px;border-radius:10px;margin-bottom:18px;border:1px solid #f5c6cb;">
+      ⚠️ <strong>Atención:</strong> Este lote tiene {{ resumen.cuotas_vencidas }} cuota(s) vencida(s)
+      por <strong>${{ resumen.monto_mora|floatformat:2|intcomma }}</strong>.
+      La más antigua tiene <strong>{{ resumen.dias_max_atraso }} días</strong> de atraso.
     </div>
   {% endif %}
-</div>
+
+  {# ─── TABLA DE CUOTAS ───────────────────────── #}
+  <div class="rep-tabla-card">
+    <h2>Cuotas Programadas ({{ resumen.cuotas_pagadas }}/{{ resumen.num_cuotas }} pagadas)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Vencimiento</th>
+          <th class="num">Monto</th>
+          <th class="num">Pagado</th>
+          <th class="num">Saldo</th>
+          <th>Estado</th>
+          <th>Atraso</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cuotas %}
+          <tr>
+            <td>{{ c.number }}</td>
+            <td>{{ c.due_date|date:"d/m/Y" }}</td>
+            <td class="num">${{ c.amount|floatformat:2|intcomma }}</td>
+            <td class="num">${{ c.pagado|floatformat:2|intcomma }}</td>
+            <td class="num">${{ c.remaining_amount|floatformat:2|intcomma }}</td>
+            <td>
+              {% if c.status == 'paid' %}
+                <span class="badge b-paid">Pagada</span>
+              {% elif c.status == 'overdue' %}
+                <span class="badge b-overdue">Vencida</span>
+              {% elif c.status == 'partial' %}
+                <span class="badge b-partial">Parcial</span>
+              {% else %}
+                <span class="badge b-pending">Pendiente</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if c.due_date < hoy and c.remaining_amount > 0 %}
+                <span style="color:#8a1f1f;font-weight:700;">{{ hoy|timeuntil:c.due_date }}</span>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="vacio">No hay cuotas registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {# ─── TABLA DE PAGOS ────────────────────────── #}
+  <div class="rep-tabla-card">
+    <h2>Pagos Registrados ({{ pagos|length }})</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th class="num">Monto</th>
+          <th>Cuota</th>
+          <th>Referencia</th>
+          <th>Comprobante</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pagos %}
+          <tr>
+            <td>{{ p.payment_date|date:"d/m/Y" }}</td>
+            <td class="num">${{ p.amount|floatformat:2|intcomma }}</td>
+            <td>{% if p.installment %}#{{ p.installment.number }}{% else %}Abono inicial{% endif %}</td>
+            <td>{{ p.reference|default:"-" }}</td>
+            <td>
+              {% if p.receipt_image %}
+                <a href="{{ p.receipt_image.url }}" target="_blank" class="badge b-cash">Ver</a>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="vacio">No hay pagos registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif lote %}
+  <div class="rep-tabla-card">
+    <p class="vacio">El lote <strong>{{ lote }}</strong> no tiene ventas registradas.</p>
+  </div>
+{% else %}
+  <div class="rep-tabla-card">
+    <p class="vacio">Selecciona un lote arriba para ver su estado de cuenta.</p>
+  </div>
+{% endif %}
 {% endblock %}
