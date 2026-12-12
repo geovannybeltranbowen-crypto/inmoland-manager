@@ -46,6 +46,27 @@
     {% endif %}
 
     <form method="post">
+        <form method="post" ...>
+    
+    <!-- PEGA ESTO JUSTO AQUÍ -->
+    {% if form.errors %}
+        <div style="background-color: #f8d7da; color: #721c24; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+            <strong>¡Hay errores en el formulario!</strong>
+            <ul>
+                {% for field in form %}
+                    {% if field.errors %}
+                        <li>{{ field.label }}: {{ field.errors|striptags }}</li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <!-- FIN DE LO QUE TIENES QUE PEGAR -->
+
+    {% csrf_token %}
+    
+    <!-- Aquí siguen tus campos normales (Precio, Abono, etc.) -->
+    ...
         {% csrf_token %}
         
         <div class="fila-doble">
