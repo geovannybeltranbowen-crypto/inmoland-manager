@@ -281,6 +281,15 @@ def registrar_venta_final(request, lot_id):
                     reference=ref_original_reserva, # <-- AQUÍ SE GUARDA TU TEXTO
                     notes="Pago inicial de la reserva."
                 )
+            else:
+                # Si es VENTA AL CONTADO DIRECTA, registramos el pago completo
+                Payment.objects.create(
+                    sale=sale,
+                    amount=sale.initial_payment, # Guarda el abono inicial que pusiste en el form
+                    payment_date=sale.sale_date,
+                    reference="Venta al contado", # O el texto que prefieras
+                    notes="Pago registrado automáticamente por venta al contado."
+                )    
 
             # 5. Actualizamos el lote
             lot.status = Lot.Status.PROMISE if sale.sale_type == Sale.SaleType.CREDIT else Lot.Status.CASH
