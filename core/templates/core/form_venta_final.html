@@ -2,30 +2,17 @@
 {% block content %}
 <style>
     .formulario-caja { 
-        background-color: #ffffff !important; 
-        color: #000000 !important; 
-        padding: 30px; 
-        max-width: 900px; 
-        margin: 20px auto; 
-        border-radius: 10px; 
-        border: 1px solid #ccc; 
+        background-color: #ffffff !important; color: #000000 !important; padding: 30px; 
+        max-width: 900px; margin: 20px auto; border-radius: 10px; border: 1px solid #ccc; 
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
     }
     .formulario-caja h1 { color: #000000 !important; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
     .formulario-caja label { color: #000000 !important; font-weight: bold !important; font-size: 14px; margin-bottom: 5px; display: block; }
-    
     .formulario-caja input, .formulario-caja select, .formulario-caja option { 
-        background-color: #ffffff !important; 
-        color: #000000 !important; 
-        border: 2px solid #999 !important; 
-        padding: 10px 12px !important; 
-        font-size: 16px !important; 
-        height: 45px !important; 
-        width: 100%; 
-        box-sizing: border-box; 
-        border-radius: 6px; 
+        background-color: #ffffff !important; color: #000000 !important; border: 2px solid #999 !important; 
+        padding: 10px 12px !important; font-size: 16px !important; height: 45px !important; 
+        width: 100%; box-sizing: border-box; border-radius: 6px; 
     }
-    
     .formulario-caja p { margin-bottom: 15px; }
     .fila-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .fila-completa { margin-top: 15px; }
@@ -37,7 +24,7 @@
     
     {% if es_reserva %}
         <div style="background: #e0f2fe; padding: 15px; border-radius: 5px; margin-bottom: 20px; color: #0369a1;">
-            <strong>Nota:</strong> Este lote tiene una reserva activa. Al guardar esta venta, la reserva pasará a ser una Venta Formal (Promesa).
+            <strong>Nota:</strong> Este lote tiene una reserva activa. Al guardar esta venta, la reserva pasará a ser una Venta Formal.
         </div>
     {% else %}
         <div style="background: #dcfce7; padding: 15px; border-radius: 5px; margin-bottom: 20px; color: #166534;">
@@ -46,29 +33,22 @@
     {% endif %}
 
     <form method="post">
-        <form method="post" ...>
-    
-    <!-- PEGA ESTO JUSTO AQUÍ -->
-    {% if form.errors %}
-        <div style="background-color: #f8d7da; color: #721c24; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
-            <strong>¡Hay errores en el formulario!</strong>
-            <ul>
-                {% for field in form %}
-                    {% if field.errors %}
-                        <li>{{ field.label }}: {{ field.errors|striptags }}</li>
-                    {% endif %}
-                {% endfor %}
-            </ul>
-        </div>
-    {% endif %}
-    <!-- FIN DE LO QUE TIENES QUE PEGAR -->
-
-    {% csrf_token %}
-    
-    <!-- Aquí siguen tus campos normales (Precio, Abono, etc.) -->
-    ...
         {% csrf_token %}
         
+        <!-- AQUÍ SE MUESTRAN LOS ERRORES SI FALTA ALGO -->
+        {% if form.errors %}
+            <div style="background-color: #f8d7da; color: #721c24; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                <strong>¡Hay errores en el formulario!</strong>
+                <ul>
+                    {% for field in form %}
+                        {% if field.errors %}
+                            <li>{{ field.label }}: {{ field.errors|striptags }}</li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
         <div class="fila-doble">
             <div>
                 {{ form.sale_type.label_tag }} 
@@ -83,30 +63,13 @@
             <div>
                 {{ form.initial_payment.label_tag }} 
                 {{ form.initial_payment }}
-                <small class="texto-ayuda">Deja en 0 si vas a usar cuotas irregulares.</small>
+                <small class="texto-ayuda">Si es crédito, pon aquí el abono inicial.</small>
             </div>
             
             <div>
                 {{ form.fecha_pago_contado.label_tag }}
                 <input type="date" name="fecha_pago_contado" id="id_fecha_pago_contado" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
             </div>
-
-        <script>
-            // Script para que se abra el calendario al hacer clic
-            document.addEventListener("DOMContentLoaded", function() {
-                const dateInput = document.getElementById("id_fecha_pago_contado");
-                if (dateInput) {
-                    dateInput.addEventListener("click", function() {
-                        if (this.showPicker) { this.showPicker(); }
-                    });
-                    // Poner la fecha de hoy por defecto
-                    if (!dateInput.value) {
-                        const today = new Date().toISOString().split('T')[0];
-                        dateInput.value = today;
-                    }
-                }
-            });
-        </script>
 
             <div>
                 {{ form.credit_months.label_tag }} 
@@ -126,7 +89,6 @@
         <div class="fila-doble" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px;">
             <div>
                 {{ form.first_due_date.label_tag }} 
-                <!-- FORZAMOS EL CALENDARIO CON UN ID -->
                 <input type="date" name="first_due_date" id="id_first_due_date" style="width: 100%; padding: 10px 12px; border: 2px solid #999; border-radius: 6px; height: 45px; font-size: 16px;">
                 <small class="texto-ayuda">Fecha de la primera cuota del crédito.</small>
             </div>
@@ -161,54 +123,23 @@
     </form>
 </div>
 
-<!-- EL SCRIPT MÁGICO PARA EL CALENDARIO -->
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        const dateInput = document.getElementById("id_first_due_date");
-        if (dateInput) {
-            dateInput.type = "date";
-            dateInput.addEventListener("click", function() {
-                if (this.showPicker) {
-                    this.showPicker();
-                }
-            });
-        }
-    });
-</script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
+        // Lógica para ocultar campos de crédito
         const saleTypeSelect = document.querySelector("#id_sale_type");
-        
-        // Función para ocultar/mostrar los campos de crédito
         function toggleCreditFields() {
             const isCash = saleTypeSelect.value === "cash";
-            
-            // Lista de los IDs de los campos de crédito en Django
-            const creditFields = [
-                "id_credit_months", 
-                "id_interest_type", 
-                "id_monthly_interest_rate", 
-                "id_first_due_date", 
-                "id_initial_irregular_payments"
-            ];
-            
+            const creditFields = ["id_credit_months", "id_interest_type", "id_monthly_interest_rate", "id_first_due_date", "id_initial_irregular_payments"];
             creditFields.forEach(fieldId => {
                 const input = document.getElementById(fieldId);
                 if (input) {
-                    // Buscamos el div contenedor (Django envuelve los campos en un div)
                     const wrapper = input.closest('.form-row') || input.closest('div');
-                    if (wrapper) {
-                        wrapper.style.display = isCash ? "none" : "block";
-                    }
+                    if (wrapper) wrapper.style.display = isCash ? "none" : "block";
                 }
             });
         }
-
-        // Ejecutar al cargar la página
         if (saleTypeSelect) {
             toggleCreditFields();
-            // Ejecutar cada vez que el usuario cambie entre Contado y Crédito
             saleTypeSelect.addEventListener("change", toggleCreditFields);
         }
     });
