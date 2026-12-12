@@ -89,7 +89,7 @@ def nueva_reserva(request):
             pass
 
     if request.method == 'POST':
-        form = ReservaForm(request.POST)
+        form = ReservaForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
             messages.success(request, "Reserva registrada correctamente. El lote está separado.")
