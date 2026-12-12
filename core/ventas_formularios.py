@@ -29,6 +29,13 @@ class ReservaForm(forms.ModelForm):
         label="Fecha de la Reserva / Venta",
         required=False 
     )
+        # Agrega este campo para el número de comprobante
+    referencia = forms.CharField(
+        label="Número de Comprobante Bancario", 
+        max_length=255,
+        required=False,
+        widget=forms.TextInput(attrs={'placeholder': 'Ej: 12345678'})
+    )
     
     class Meta:
         model = Sale
@@ -65,7 +72,7 @@ class ReservaForm(forms.ModelForm):
                 sale=sale,
                 amount=self.cleaned_data['monto_reserva'],
                 payment_date=sale.sale_date,
-                reference="Depósito de Reserva",
+                reference=self.cleaned_data.get('referencia', ''), 
                 notes="Pago inicial generado automáticamente al hacer la reserva.",
                 receipt_image=self.cleaned_data.get('receipt_image') # <-- AQUÍ
             )
@@ -106,6 +113,10 @@ def nueva_reserva(request):
             else:
                 venta.sale_date = timezone.localdate()
                 
+             # Asignamos el precio del lote y el abono antes de guardar
+            venta.final_price = venta.lot.sale_price
+            venta.initial_payment = form.cleaned_data.get('monto_reserva')
+            
             # Guardamos la venta
             venta.save()
             
@@ -114,7 +125,7 @@ def nueva_reserva(request):
                 sale=venta,
                 amount=venta.initial_payment,
                 payment_date=venta.sale_date,
-                reference="Depósito de Reserva",
+                reference=form.cleaned_data.get('referencia', ''),
                 notes="Pago inicial generado automáticamente al hacer la reserva.",
                 receipt_image=form.cleaned_data.get('receipt_image')
             )
