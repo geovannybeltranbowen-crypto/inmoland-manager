@@ -40,7 +40,8 @@
 
         <div>
             {{ form.sale_date.label_tag }}
-            {{ form.sale_date }}
+            <!-- El input manual que te da el calendario -->
+            <input type="date" name="sale_date" id="id_sale_date" required style="width: 100%; padding: 10px 12px; border: 2px solid #999; border-radius: 6px; height: 45px; font-size: 16px;">
         </div>
 
         <div>
@@ -60,5 +61,25 @@
 </div>
 
 <!-- EL TRUCO MÁGICO -->
-
+<!-- EL TRUCO MÁGICO PARA EL CALENDARIO -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const dateInput = document.getElementById("id_sale_date");
+        if (dateInput) {
+            dateInput.type = "date";
+            dateInput.addEventListener("click", function() {
+                if (this.showPicker) {
+                    this.showPicker();
+                }
+            });
+            if (!dateInput.value) {
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const day = String(today.getDate()).padStart(2, '0');
+                dateInput.value = `${year}-${month}-${day}`; 
+            }
+        }
+    });
+</script>
 {% endblock %}

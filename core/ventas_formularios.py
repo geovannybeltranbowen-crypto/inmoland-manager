@@ -24,11 +24,10 @@ class ReservaForm(forms.ModelForm):
     )
     
     # Forzamos el campo de fecha para que sea un calendario visual
-    sale_date = forms.DateField(
+       
+    sale_date = forms.CharField(
         label="Fecha de la Reserva / Venta",
-        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-        input_formats=['%Y-%m-%d', '%d/%m/%Y'], # Acepta ambos formatos
-        required=False # Lo hacemos opcional por si acaso
+        required=False 
     )
     
     class Meta:
@@ -78,7 +77,6 @@ class ReservaForm(forms.ModelForm):
 
 @login_required
 def nueva_reserva(request):
-    # Leemos el ID del lote que viene desde el mapa en la URL
     lot_id = request.GET.get('lot')
     initial_data = {}
     
@@ -89,24 +87,29 @@ def nueva_reserva(request):
         except Lot.DoesNotExist:
             pass
 
-    # Inicializamos el formulario aquí para que SIEMPRE exista (soluciona el error)
     form = ReservaForm(initial=initial_data)
 
     if request.method == 'POST':
         form = ReservaForm(request.POST, request.FILES)
         if form.is_valid():
-            # 1. Pausamos el guardado para cambiar la fecha
             venta = form.save(commit=False)
             
-            # 2. Atrapamos la fecha del calendario de tu HTML
+            # Atrapamos la fecha manual del HTML
             fecha_del_calendario = request.POST.get('sale_date')
             if fecha_del_calendario:
-                venta.sale_date = fecha_del_calendario
+                import datetime
+                try:
+                    # Convertimos el texto "2026-09-28" a formato de fecha de Python
+                    venta.sale_date = datetime.datetime.strptime(fecha_del_calendario, '%Y-%m-%d').date()
+                except ValueError:
+                    venta.sale_date = timezone.localdate()
+            else:
+                venta.sale_date = timezone.localdate()
                 
-            # 3. Guardamos la venta definitivamente
+            # Guardamos la venta
             venta.save()
             
-            # 4. Creamos el pago manualmente (con la foto)
+            # Creamos el pago manual (con la foto)
             Payment.objects.create(
                 sale=venta,
                 amount=venta.initial_payment,
@@ -116,14 +119,13 @@ def nueva_reserva(request):
                 receipt_image=form.cleaned_data.get('receipt_image')
             )
             
-            # 5. Cambiamos el estado del lote
+            # Actualizamos el lote
             venta.lot.status = Lot.Status.RESERVED
             venta.lot.save()
             
             messages.success(request, "Reserva registrada correctamente. El lote está separado.")
             return redirect('admin:core_sale_changelist')
     
-    # Si es GET (o si el form tiene errores), se renderiza el formulario con los datos
     return render(request, 'core/form_reserva.html', {'form': form})
 
 
