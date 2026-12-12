@@ -234,8 +234,13 @@ def registrar_venta_final(request, lot_id):
 
     if request.method == 'POST':
         form = VentaFinalForm(request.POST, lot=lot)
-        if form.is_valid():
-            # 1. Buscamos si había una reserva y guardamos sus datos en memoria
+        
+        # Si el formulario tiene errores, los mostramos en pantalla
+        if not form.is_valid():
+            print("ERRORES DEL FORMULARIO:", form.errors)
+            messages.error(request, f"Error en el formulario: {form.errors}")
+        else:
+            # 1. Datos de la reserva
             monto_reserva = Decimal("0.00")
             fecha_original_reserva = None
             ref_original_reserva = ""
@@ -243,41 +248,32 @@ def registrar_venta_final(request, lot_id):
             if reserva_existente:
                 monto_reserva = reserva_existente.initial_payment
                 fecha_original_reserva = reserva_existente.sale_date
-                
-                # Atrapamos la referencia de la reserva
                 primer_pago = reserva_existente.payments.first()
                 if primer_pago and primer_pago.reference:
                     ref_original_reserva = primer_pago.reference
-                
-                reserva_existente.delete() # Borramos la reserva
+                reserva_existente.delete()
             
-            # 2. Creamos la nueva venta
+            # 2. Crear la venta
             sale = form.save(commit=False)
             sale.lot = lot
             sale.etapa = Sale.Etapa.PROMESA
             
-            # HEREDAMOS LA FECHA
-            if fecha_original_reserva:
-                sale.sale_date = fecha_original_reserva
-            else:
-                sale.sale_date = timezone.localdate()
-
-            # CAPTURAMOS LA FECHA DE PAGO DEL FORMULARIO
+            # Fecha
+            sale.sale_date = fecha_original_reserva if fecha_original_reserva else timezone.localdate()
+            
+            # Fecha de pago
             fecha_pago_form = form.cleaned_data.get('fecha_pago_contado')
             if fecha_pago_form:
                 import datetime
                 try:
                     fecha_pago_real = datetime.datetime.strptime(fecha_pago_form, '%Y-%m-%d').date()
-                except ValueError:
+                except:
                     fecha_pago_real = sale.sale_date
             else:
                 fecha_pago_real = sale.sale_date
 
-            # 3. LA MAGIA: Calculamos el abono
-            # El abono_formulario es lo que el usuario escribió en el input
+            # 3. Calcular abono inicial
             abono_formulario = Decimal(str(sale.initial_payment or 0))
-            
-            # Sumamos la reserva (si existe)
             sale.initial_payment = abono_formulario + monto_reserva
             
             sale.final_price = Decimal(str(sale.final_price)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
@@ -285,39 +281,37 @@ def registrar_venta_final(request, lot_id):
             
             sale.save()
 
-            # 4. Guardamos los pagos en el historial
+            # 4. Guardar el pago
             if monto_reserva > 0:
-                # Si venía de reserva, guardamos el pago de la reserva
                 Payment.objects.create(
-                    sale=sale,
-                    amount=monto_reserva,
-                    payment_date=fecha_pago_real,
-                    reference=ref_original_reserva,
-                    notes="Pago inicial de la reserva."
+                    sale=sale, amount=monto_reserva, payment_date=fecha_pago_real,
+                    reference=ref_original_reserva, notes="Pago de reserva."
                 )
             elif abono_formulario > 0:
-                # Si es venta directa (Contado o Crédito) y hay abono, lo guardamos
                 Payment.objects.create(
-                    sale=sale,
-                    amount=abono_formulario,
-                    payment_date=fecha_pago_real,
-                    reference="Abono Inicial",
-                    notes="Pago registrado al crear la venta."
+                    sale=sale, amount=abono_formulario, payment_date=fecha_pago_real,
+                    reference="Abono Inicial", notes="Pago inicial de la venta."
                 )
 
-            # 5. Actualizamos el lote
+            # 5. Actualizar lote
             lot.status = Lot.Status.PROMISE if sale.sale_type == Sale.SaleType.CREDIT else Lot.Status.CASH
             lot.save()
 
-            # 6. GENERAR CUOTAS (Para créditos)
+            # 6. Generar cuotas y actualizar estados
             if sale.sale_type == Sale.SaleType.CREDIT:
                 try:
+                    # Eliminamos las cuotas anteriores (si las hay)
                     sale.installments.all().delete()
+                    
+                    # Generamos las cuotas nuevas
                     sale.generate_installments()
                     
-                    # Refrescamos el estado de las cuotas para que se descuente el abono
+                    # FORZAMOS LA ACTUALIZACIÓN DE CADA CUOTA
                     for cuota in sale.installments.all():
                         cuota.refresh_status()
+
+                    # Forzamos la actualización de la comisión
+                    sale.refresh_commission()
 
                     messages.success(request, "Venta a crédito registrada. Cuotas generadas correctamente.")
                 except Exception as e:
@@ -330,9 +324,7 @@ def registrar_venta_final(request, lot_id):
         form = VentaFinalForm(lot=lot)
 
     return render(request, 'core/form_venta_final.html', {
-        'form': form, 
-        'lot': lot,
-        'es_reserva': reserva_existente is not None
+        'form': form, 'lot': lot, 'es_reserva': reserva_existente is not None
     })
 
 @login_required
