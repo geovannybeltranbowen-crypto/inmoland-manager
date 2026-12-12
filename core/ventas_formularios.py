@@ -238,18 +238,26 @@ def registrar_venta_final(request, lot_id):
             # 1. Buscamos si había una reserva y guardamos sus datos en memoria
             monto_reserva = Decimal("0.00")
             fecha_original_reserva = None
+            ref_original_reserva = "" # <-- NUEVA VARIABLE
             
             if reserva_existente:
                 monto_reserva = reserva_existente.initial_payment
-                fecha_original_reserva = reserva_existente.sale_date # <-- GUARDAMOS LA FECHA AQUÍ
-                reserva_existente.delete() # Ahora sí, borramos
+                fecha_original_reserva = reserva_existente.sale_date
+                
+                # --- ATRAPAMOS LA REFERENCIA AQUÍ ---
+                primer_pago = reserva_existente.payments.first()
+                if primer_pago and primer_pago.reference:
+                    ref_original_reserva = primer_pago.reference
+                # ------------------------------------
+                
+                reserva_existente.delete() # Borramos la reserva
             
             # 2. Creamos la nueva venta
             sale = form.save(commit=False)
             sale.lot = lot
             sale.etapa = Sale.Etapa.PROMESA
             
-            # HEREDAMOS LA FECHA (ahora sí funciona porque la guardamos antes)
+            # HEREDAMOS LA FECHA
             if fecha_original_reserva:
                 sale.sale_date = fecha_original_reserva
             else:
@@ -264,13 +272,13 @@ def registrar_venta_final(request, lot_id):
             
             sale.save()
 
-            # 4. Guardamos el pago de la reserva en el historial
+            # 4. Guardamos el pago de la reserva usando la referencia original
             if monto_reserva > 0:
                 Payment.objects.create(
                     sale=sale,
                     amount=monto_reserva,
                     payment_date=sale.sale_date,
-                    reference="Pago de Reserva",
+                    reference=ref_original_reserva, # <-- AQUÍ SE GUARDA TU TEXTO
                     notes="Pago inicial de la reserva."
                 )
 
