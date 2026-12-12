@@ -238,17 +238,16 @@ def registrar_venta_final(request, lot_id):
             # 1. Buscamos si había una reserva y guardamos sus datos en memoria
             monto_reserva = Decimal("0.00")
             fecha_original_reserva = None
-            ref_original_reserva = "" # <-- NUEVA VARIABLE
+            ref_original_reserva = ""
             
             if reserva_existente:
                 monto_reserva = reserva_existente.initial_payment
                 fecha_original_reserva = reserva_existente.sale_date
                 
-                # --- ATRAPAMOS LA REFERENCIA AQUÍ ---
+                # Atrapamos la referencia de la reserva
                 primer_pago = reserva_existente.payments.first()
                 if primer_pago and primer_pago.reference:
                     ref_original_reserva = primer_pago.reference
-                # ------------------------------------
                 
                 reserva_existente.delete() # Borramos la reserva
             
@@ -263,7 +262,7 @@ def registrar_venta_final(request, lot_id):
             else:
                 sale.sale_date = timezone.localdate()
 
-            # --- NUEVO: CAPTURAMOS LA FECHA DE PAGO DEL FORMULARIO ---
+            # CAPTURAMOS LA FECHA DE PAGO DEL FORMULARIO
             fecha_pago_form = form.cleaned_data.get('fecha_pago_contado')
             if fecha_pago_form:
                 import datetime
@@ -274,9 +273,11 @@ def registrar_venta_final(request, lot_id):
             else:
                 fecha_pago_real = sale.sale_date
 
-            
-            # 3. LA MAGIA: Sumamos la reserva al abono inicial
+            # 3. LA MAGIA: Calculamos el abono
+            # El abono_formulario es lo que el usuario escribió en el input
             abono_formulario = Decimal(str(sale.initial_payment or 0))
+            
+            # Sumamos la reserva (si existe)
             sale.initial_payment = abono_formulario + monto_reserva
             
             sale.final_price = Decimal(str(sale.final_price)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
@@ -284,8 +285,9 @@ def registrar_venta_final(request, lot_id):
             
             sale.save()
 
-                        # 4. Guardamos los pagos en el historial (PRIMERO EL PAGO)
+            # 4. Guardamos los pagos en el historial
             if monto_reserva > 0:
+                # Si venía de reserva, guardamos el pago de la reserva
                 Payment.objects.create(
                     sale=sale,
                     amount=monto_reserva,
@@ -293,29 +295,27 @@ def registrar_venta_final(request, lot_id):
                     reference=ref_original_reserva,
                     notes="Pago inicial de la reserva."
                 )
-            else:
-                if abono_formulario > 0:
-                    Payment.objects.create(
-                        sale=sale,
-                        amount=abono_formulario,
-                        payment_date=fecha_pago_real,
-                        reference="Abono Inicial",
-                        notes="Pago registrado al crear la venta."
-                    )
+            elif abono_formulario > 0:
+                # Si es venta directa (Contado o Crédito) y hay abono, lo guardamos
+                Payment.objects.create(
+                    sale=sale,
+                    amount=abono_formulario,
+                    payment_date=fecha_pago_real,
+                    reference="Abono Inicial",
+                    notes="Pago registrado al crear la venta."
+                )
 
             # 5. Actualizamos el lote
             lot.status = Lot.Status.PROMISE if sale.sale_type == Sale.SaleType.CREDIT else Lot.Status.CASH
             lot.save()
 
-            # 6. GENERAR CUOTAS (AQUÍ ESTABA EL ERROR, FALTABA ESTO)
+            # 6. GENERAR CUOTAS (Para créditos)
             if sale.sale_type == Sale.SaleType.CREDIT:
                 try:
-                    # Borramos cuotas viejas por si acaso
                     sale.installments.all().delete()
-                    # Generamos el calendario de cuotas
                     sale.generate_installments()
                     
-                    # Refrescamos el estado de las cuotas (para que la 1ra cuota se marque como pagada con el abono)
+                    # Refrescamos el estado de las cuotas para que se descuente el abono
                     for cuota in sale.installments.all():
                         cuota.refresh_status()
 
