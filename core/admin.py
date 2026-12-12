@@ -378,7 +378,22 @@ class SaleAdmin(admin.ModelAdmin):
             'all': ('admin_css/responsive.css',)
         }
         js = ('admin_css/scroll_tabla.js',)
+        # --- AGREGA ESTAS DOS FUNCIONES PARA LIBERAR EL LOTE AL BORRAR ---
+    def delete_model(self, request, obj):
+        # Se ejecuta cuando borras UNA sola venta desde su pantalla de edición
+        lote = obj.lot
+        lote.status = Lot.Status.AVAILABLE
+        lote.save(update_fields=["status"])
+        super().delete_model(request, obj)
 
+    def delete_queryset(self, request, queryset):
+        # Se ejecuta cuando seleccionas VARIAS ventas y usas "Eliminar seleccionados"
+        for obj in queryset:
+            lote = obj.lot
+            lote.status = Lot.Status.AVAILABLE
+            lote.save(update_fields=["status"])
+        super().delete_queryset(request, queryset)
+    # -----------------------------------------------------------------
 
 class InstallmentClientFilter(admin.SimpleListFilter):
     title = "Por cliente"
