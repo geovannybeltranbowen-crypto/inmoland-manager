@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "django.contrib.sites",
     "core",
     "django_binary_builder",
+    "auditlog",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -35,6 +36,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "auditlog.middleware.AuditlogMiddleware", 
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
