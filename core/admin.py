@@ -1,7 +1,6 @@
 from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django import forms
-from django.db import models
 from django.db import transaction
 from django.contrib import messages
 from django.urls import reverse
@@ -11,8 +10,8 @@ from django.utils import timezone
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
 from hijack.contrib.admin import HijackUserAdminMixin
+from django.http import HttpResponseRedirect
 from decimal import Decimal
-import datetime
 
 from .models import (
     Project, Block, Lot, Client, Seller, Sale, Payment,
@@ -20,7 +19,6 @@ from .models import (
 )
 
 
-# ─── HELPER DE PERMISOS ────────────────────────────────────
 def _es_gerente_o_admin(user):
     """Solo Gerente o Administrador pueden borrar directamente."""
     return user.is_superuser or user.groups.filter(name="Gerente").exists()
@@ -61,8 +59,18 @@ def descargar_pdf_reserva(self, request, queryset):
         self.message_user(request, "Por favor, selecciona solo UNA venta para descargar el PDF.", level=messages.WARNING)
         return
     venta = queryset.first()
-    from django.http import HttpResponseRedirect
     return HttpResponseRedirect(f"/pdf/reserva/{venta.id}/")
+
+
+@admin.action(description="📝 Solicitar eliminación (para Gerencia)")
+def solicitar_eliminacion_action(self, request, queryset):
+    if _es_gerente_o_admin(request.user):
+        self.message_user(request, "Eres Gerente o Admin: puedes eliminar directamente.", level=messages.WARNING)
+        return
+
+    modelo = self.model._meta.model_name  # payment, sale, lot, client
+    ids = ",".join(str(obj.pk) for obj in queryset)
+    return HttpResponseRedirect(f"/gerente/solicitar-eliminacion/?modelo={modelo}&ids={ids}")
 
 
 # ─── CONFIGURACIÓN DEL ADMIN ───────────────────────────────
@@ -89,6 +97,7 @@ class LotAdmin(admin.ModelAdmin):
     list_filter = ("project", "status", "block")
     search_fields = ("number", "block", "project__name")
     list_display_links = ("number",)
+    actions = [solicitar_eliminacion_action]
 
     def has_delete_permission(self, request, obj=None):
         return _es_gerente_o_admin(request.user)
@@ -96,12 +105,8 @@ class LotAdmin(admin.ModelAdmin):
     @admin.display(description="Estado", ordering="status")
     def estado_coloreado(self, obj):
         colores = {
-            'available': '#16a34a',
-            'reserved': '#2563eb',
-            'promise': '#d97706',
-            'deed': '#7c3aed',
-            'cash': '#dc2626',
-            'credit': '#b91c1c',
+            'available': '#16a34a', 'reserved': '#2563eb', 'promise': '#d97706',
+            'deed': '#7c3aed', 'cash': '#dc2626', 'credit': '#b91c1c',
         }
         color = colores.get(obj.status, '#000000')
         return format_html('<span style="color: {}; font-weight: bold;">{}</span>', color, obj.get_status_display())
@@ -113,6 +118,7 @@ class ClientAdmin(admin.ModelAdmin):
     list_display = ("first_name", "last_name", "identification", "phone", "email")
     search_fields = ("first_name", "last_name", "identification", "phone", "email")
     ordering = ("last_name", "first_name")
+    actions = [solicitar_eliminacion_action]
 
     def has_delete_permission(self, request, obj=None):
         return _es_gerente_o_admin(request.user)
@@ -232,7 +238,7 @@ class SaleAdmin(admin.ModelAdmin):
         "lot__number", "lot__block", "lot__project__name",
         "client__first_name", "client__last_name", "seller__name",
     )
-    actions = ["generate_installments_action", cancelar_credito_action, "descargar_pdf_reserva"]
+    actions = ["generate_installments_action", cancelar_credito_action, "descargar_pdf_reserva", solicitar_eliminacion_action]
     inlines = [PaymentInline, InstallmentInline]
     readonly_fields = ("discount_amount",)
 
@@ -300,7 +306,6 @@ class SaleAdmin(admin.ModelAdmin):
 
     def response_change(self, request, obj):
         if "_descargar_pdf" in request.POST:
-            from django.http import HttpResponseRedirect
             return HttpResponseRedirect(f"/pdf/reserva/{obj.id}/")
         return super().response_change(request, obj)
 
@@ -420,6 +425,7 @@ class PaymentAdmin(admin.ModelAdmin):
     list_filter = ("payment_date", "sale__lot__project")
     search_fields = ("sale__lot__number", "reference", "sale__client__first_name", "sale__client__last_name")
     fields = ("sale", "installment", "payment_date", "amount", "reference", "receipt_image", "notes")
+    actions = [solicitar_eliminacion_action]
 
     def has_delete_permission(self, request, obj=None):
         return _es_gerente_o_admin(request.user)

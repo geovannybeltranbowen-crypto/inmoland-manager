@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Solicitar Eliminación{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>📝 Solicitar Eliminación</h2>
+  <p>Estás solicitando eliminar registros de tipo <strong>{{ modelo }}</strong> (IDs: {{ ids }}).</p>
+  <p>Tu solicitud será revisada por el Gerente.</p>
+  
+  <form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label>Motivo de la eliminación (obligatorio):</label>
+      <textarea name="motivo" rows="4" class="form-control" required></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Enviar Solicitud a Gerencia</button>
+  </form>
+</div>
+{% endblock %}
