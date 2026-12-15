@@ -29,6 +29,11 @@ from core.reportes_views import (
     sri_excel as reporte_sri_excel,
     descuentos as reporte_descuentos,
 )
+from core.solicitudes_views import (
+    bandeja_solicitudes,
+    aprobar_solicitud,
+    rechazar_solicitud,
+)
 from core.reportes_views import estado_cuenta_lote as reporte_estado_cuenta_lote
 from django.contrib import admin
 admin.site.site_url = "/"
@@ -85,6 +90,9 @@ urlpatterns = [
     path("reportes/pagos/pdf/", reporte_pagos_pdf, name="reporte_pagos_pdf"),
     path("reportes/estado-cuenta-lote/", reporte_estado_cuenta_lote, name="reporte_estado_cuenta_lote"),
     path("hijack/", include("hijack.urls")),
+    path("gerente/solicitudes/", bandeja_solicitudes, name="bandeja_solicitudes"),
+    path("gerente/solicitudes/<int:solicitud_id>/aprobar/", aprobar_solicitud, name="aprobar_solicitud"),
+    path("gerente/solicitudes/<int:solicitud_id>/rechazar/", rechazar_solicitud, name="rechazar_solicitud"),
 ]
 
 if settings.DEBUG:

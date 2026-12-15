@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Solicitudes Pendientes{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>📝 Solicitudes Pendientes</h2>
+  <p style="color:#666;">Solo visible para Gerente y Administrador.</p>
+
+  {% if pendientes %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Modelo</th>
+          <th>Objeto ID</th>
+          <th>Acción</th>
+          <th>Motivo</th>
+          <th>Solicitado por</th>
+          <th>Fecha</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in pendientes %}
+          <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.modelo }}</td>
+            <td>{{ s.objeto_id }}</td>
+            <td>{{ s.get_accion_display }}</td>
+            <td>{{ s.motivo|truncatechars:60 }}</td>
+            <td>{{ s.solicitado_por.username }}</td>
+            <td>{{ s.fecha_solicitud|date:"d/m/Y H:i" }}</td>
+            <td>
+              <a href="{% url 'aprobar_solicitud' s.id %}" class="btn btn-success btn-sm"
+                 onclick="return confirm('¿Aprobar esta solicitud?')">✅ Aprobar</a>
+              <a href="{% url 'rechazar_solicitud' s.id %}" class="btn btn-danger btn-sm"
+                 onclick="return confirm('¿Rechazar esta solicitud?')">❌ Rechazar</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="alert alert-info">No hay solicitudes pendientes.</div>
+  {% endif %}
+
+  <h3 style="margin-top:30px;">Historial (últimas 50)</h3>
+  {% if resueltas %}
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Modelo</th>
+          <th>Acción</th>
+          <th>Estado</th>
+          <th>Motivo</th>
+          <th>Resuelto por</th>
+          <th>Fecha</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in resueltas %}
+          <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.modelo }}</td>
+            <td>{{ s.get_accion_display }}</td>
+            <td>{{ s.get_estado_display }}</td>
+            <td>{{ s.motivo|truncatechars:60 }}</td>
+            <td>{{ s.aprobado_por.username|default:"—" }}</td>
+            <td>{{ s.fecha_respuesta|date:"d/m/Y H:i"|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
+{% endblock %}

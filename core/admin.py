@@ -603,3 +603,17 @@ def actualizar_cuotas_vencidas():
 
 class Media:
         js = ('admin/js/pdf_button.js',)
+
+from .models import SolicitudCambio
+
+@admin.register(SolicitudCambio)
+class SolicitudCambioAdmin(admin.ModelAdmin):
+    list_display = ("modelo", "objeto_id", "accion", "estado", "solicitado_por", "fecha_solicitud", "aprobado_por")
+    list_filter = ("estado", "accion", "modelo")
+    search_fields = ("modelo", "motivo", "solicitado_por__username")
+    readonly_fields = ("solicitado_por", "fecha_solicitud", "fecha_respuesta", "aprobado_por")
+    
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.solicitado_por = request.user
+        super().save_model(request, obj, form, change)        

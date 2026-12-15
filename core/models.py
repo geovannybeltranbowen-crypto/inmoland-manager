@@ -645,3 +645,40 @@ class Installment(models.Model):
                 lote = venta.lot
                 lote.status = Lot.Status.CASH  # O Lot.Status.DEED si prefieres Escriturado
                 lote.save(update_fields=["status"])
+
+class SolicitudCambio(models.Model):
+    ESTADO_CHOICES = [
+        ("pendiente", "Pendiente"),
+        ("aprobada", "Aprobada"),
+        ("rechazada", "Rechazada"),
+    ]
+    ACCION_CHOICES = [
+        ("delete", "Eliminar"),
+        ("modify", "Modificar"),
+    ]
+
+    modelo = models.CharField("Modelo afectado", max_length=50)  # "Payment", "Sale", etc.
+    objeto_id = models.IntegerField("ID del objeto")
+    accion = models.CharField("Acción", max_length=10, choices=ACCION_CHOICES)
+    datos_nuevos = models.JSONField("Datos nuevos", default=dict, blank=True)
+    motivo = models.TextField("Motivo de la solicitud")
+    solicitado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name="solicitudes_creadas", verbose_name="Solicitado por"
+    )
+    fecha_solicitud = models.DateTimeField("Fecha de solicitud", auto_now_add=True)
+    estado = models.CharField("Estado", max_length=10, choices=ESTADO_CHOICES, default="pendiente")
+    aprobado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="solicitudes_aprobadas", verbose_name="Aprobado por"
+    )
+    fecha_respuesta = models.DateTimeField("Fecha de respuesta", null=True, blank=True)
+    observacion_gerente = models.TextField("Observación del gerente", blank=True)
+
+    class Meta:
+        ordering = ["-fecha_solicitud"]
+        verbose_name = "Solicitud de cambio"
+        verbose_name_plural = "Solicitudes de cambio"
+
+    def __str__(self):
+        return f"{self.get_accion_display()} {self.modelo} #{self.objeto_id} ({self.estado})"
