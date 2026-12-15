@@ -104,3 +104,14 @@ def solicitar_eliminacion(request):
         "modelo": modelo,
         "ids": ids,
     })
+
+@login_required
+def mis_solicitudes(request):
+    """Página para que cualquier usuario vea SUS propias solicitudes."""
+    solicitudes = SolicitudCambio.objects.filter(
+        solicitado_por=request.user
+    ).order_by("-fecha_solicitud")
+
+    return render(request, "gerente/mis_solicitudes.html", {
+        "solicitudes": solicitudes,
+    })

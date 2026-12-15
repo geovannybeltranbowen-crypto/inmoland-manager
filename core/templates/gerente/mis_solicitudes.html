@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Mis Solicitudes{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>📋 Mis Solicitudes</h2>
+  <p>Aquí puedes ver el estado de todas las solicitudes que has enviado.</p>
+
+  {% if solicitudes %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Modelo</th>
+          <th>Objeto ID</th>
+          <th>Acción</th>
+          <th>Motivo</th>
+          <th>Estado</th>
+          <th>Fecha solicitud</th>
+          <th>Respuesta</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in solicitudes %}
+          <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.modelo }}</td>
+            <td>{{ s.objeto_id }}</td>
+            <td>{{ s.get_accion_display }}</td>
+            <td>{{ s.motivo|truncatechars:60 }}</td>
+            <td>
+              {% if s.estado == "pendiente" %}
+                <span class="badge bg-warning text-dark">⏳ Pendiente</span>
+              {% elif s.estado == "aprobada" %}
+                <span class="badge bg-success">✅ Aprobada</span>
+              {% elif s.estado == "rechazada" %}
+                <span class="badge bg-danger">❌ Rechazada</span>
+              {% endif %}
+            </td>
+            <td>{{ s.fecha_solicitud|date:"d/m/Y H:i" }}</td>
+            <td>
+              {% if s.fecha_respuesta %}
+                {{ s.fecha_respuesta|date:"d/m/Y H:i" }}
+                {% if s.aprobado_por %}
+                  <br><small>por {{ s.aprobado_por.username }}</small>
+                {% endif %}
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="alert alert-info">No has enviado solicitudes todavía.</div>
+  {% endif %}
+</div>
+{% endblock %}

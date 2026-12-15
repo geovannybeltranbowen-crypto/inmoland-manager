@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Panel · INMOLAND Manager{% endblock %}
 {% block content %}
+{% if solicitudes_pendientes_count > 0 %}
+  <div style="background:#fff3cd; border-left:4px solid #ffc107; padding:15px; margin-bottom:20px; border-radius:8px;">
+    🔔 <strong>Atención:</strong> Tienes {{ solicitudes_pendientes_count }} solicitud(es) pendiente(s) de aprobar.
+    <a href="{% url 'bandeja_solicitudes' %}" style="font-weight:bold;">Ver ahora →</a>
+  </div>
+{% endif %}
 <h1>Panel de control</h1>
 <p class="sub">Resumen operativo de proyectos, inventario, ventas y comisiones.</p>
 <div style="margin-top:18px"><a class="btn" href="/admin/">Abrir administración</a></div>

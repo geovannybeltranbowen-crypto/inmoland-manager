@@ -15,6 +15,7 @@ from .models import Project, Lot, Client, Sale, Payment, Commission
 @login_required
 def dashboard(request):
     from .models import Installment # Aseguramos que Installment esté importado
+    from .models import SolicitudCambio
     
     hoy = timezone.localdate()
     
@@ -48,6 +49,12 @@ def dashboard(request):
         "cuotas_vencidas_count": cuotas_vencidas,
         "saldo_vencido": saldo_vencido,
     }
+    if request.user.is_authenticated and (
+        request.user.is_superuser or request.user.groups.filter(name="Gerente").exists()
+    ):
+        context["solicitudes_pendientes_count"] = SolicitudCambio.objects.filter(estado="pendiente").count()
+    else:
+        context["solicitudes_pendientes_count"] = 0
     return render(request, "core/dashboard.html", context)
 
 @staff_member_required

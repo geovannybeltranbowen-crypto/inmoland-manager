@@ -47,10 +47,18 @@
     <a href="{% url 'importar_clientes' %}">Importar Clientes</a>
     <a href="{% url 'reportes_index' %}">Reportes</a>
     <a href="/admin/">Administración</a>
+    <a href="{% url 'mis_solicitudes' %}">📋 Mis Solicitudes</a>
     
    {% if user.is_superuser or user.groups.all.0.name == "Gerente" %}
-  <a href="{% url 'bandeja_solicitudes' %}">📝 Solicitudes</a>
-   {% endif %}
+     <a href="{% url 'bandeja_solicitudes' %}">
+      📝 Solicitudes
+      {% if solicitudes_pendientes_count > 0 %}
+        <span style="background:red;color:white;padding:2px 6px;border-radius:99px;font-size:11px;">
+          {{ solicitudes_pendientes_count }}
+        </span>
+      {% endif %}
+     </a>
+    {% endif %}
 
     <span>{{ user.username }}</span>
     <form action="{% url 'logout' %}" method="post" style="margin:0">{% csrf_token %}<button type="submit">Salir</button></form>

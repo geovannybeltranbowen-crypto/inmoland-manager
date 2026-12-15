@@ -38,6 +38,13 @@ from core.solicitudes_views import (
     rechazar_solicitud,
     solicitar_eliminacion,
 )
+from core.solicitudes_views import (
+    bandeja_solicitudes,
+    aprobar_solicitud,
+    rechazar_solicitud,
+    solicitar_eliminacion,
+    mis_solicitudes,
+)
 
 admin.site.site_url = "/"
 
@@ -95,6 +102,7 @@ urlpatterns = [
     path("gerente/solicitudes/<int:solicitud_id>/aprobar/", aprobar_solicitud, name="aprobar_solicitud"),
     path("gerente/solicitudes/<int:solicitud_id>/rechazar/", rechazar_solicitud, name="rechazar_solicitud"),
     path("gerente/solicitar-eliminacion/", solicitar_eliminacion, name="solicitar_eliminacion"),
+    path("mis-solicitudes/", mis_solicitudes, name="mis_solicitudes"),
 ]
 
 if settings.DEBUG:
