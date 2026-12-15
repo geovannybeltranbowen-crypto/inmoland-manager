@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "core",
     "django_binary_builder",
     "auditlog",
+    "hijack",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -37,6 +38,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "auditlog.middleware.AuditlogMiddleware", 
+    "hijack.middleware.HijackUserMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
@@ -144,3 +146,6 @@ STORAGES = {
 # Forzar formatos de fecha para que acepten el formato latino (dd/mm/aaaa) o el que envíe el navegador
 DATE_INPUT_FORMATS = ['%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y', '%m/%d/%Y']
 USE_L10N = False
+HIJACK_LOGIN_REDIRECT_URL = "/admin/"  # a dónde va después de impersonar
+HIJACK_LOGOUT_REDIRECT_URL = "/admin/auth/user/"  # a dónde vuelve al dejar de impersonar
+HIJACK_ALLOW_GET_REQUESTS = True  # para que funcione con link directo

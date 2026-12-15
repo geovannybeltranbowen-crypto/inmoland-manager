@@ -15,6 +15,7 @@ from core.reportes_pdf_views import generar_pdf_reserva
 from core.reportes_pdf_views import generar_pdf_minuta
 from core.reportes_pdf_views import generar_pdf_minuta, generar_pdf_recibo
 from core.reportes_views import reporte_pagos, reporte_pagos_pdf
+from django.urls import path, include
 from core.reportes_views import (
     index as reportes_index,
     cartera as reporte_cartera,
@@ -83,6 +84,7 @@ urlpatterns = [
     path("reportes/pagos/", reporte_pagos, name="reporte_pagos"),
     path("reportes/pagos/pdf/", reporte_pagos_pdf, name="reporte_pagos_pdf"),
     path("reportes/estado-cuenta-lote/", reporte_estado_cuenta_lote, name="reporte_estado_cuenta_lote"),
+    path("hijack/", include("hijack.urls")),
 ]
 
 if settings.DEBUG:
