@@ -628,19 +628,6 @@ try:
 except admin.sites.NotRegistered:
     pass
 
-
 @admin.register(User)
 class CustomUserAdmin(HijackUserAdminMixin, UserAdmin):
-    list_display = UserAdmin.list_display + ("hijack_button",)
-
-    def hijack_button(self, obj):
-        from django.utils.html import format_html
-        from django.urls import reverse
-        url = reverse("hijack:acquire")
-        return format_html(
-            '<a href="{}?user_id={}" class="button" '
-            'style="background:#d97706;color:white;padding:4px 8px;'
-            'border-radius:4px;text-decoration:none;">🔁 Hijack</a>',
-            url, obj.pk
-        )
-    hijack_button.short_description = "Hijack"
+    list_display = UserAdmin.list_display + ("hijack_field",)
