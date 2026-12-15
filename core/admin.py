@@ -630,5 +630,5 @@ except admin.sites.NotRegistered:
     pass
 
 @admin.register(User)
-class CustomUserAdmin(UserAdmin, HijackUserAdminMixin):
+class CustomUserAdmin(UserAdmin, HijackUserAdminMixin):  # <-- ORDEN CORRECTO
     list_display = UserAdmin.list_display + ("hijack_field",)
