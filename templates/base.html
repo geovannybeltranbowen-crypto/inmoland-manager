@@ -48,9 +48,9 @@
     <a href="{% url 'reportes_index' %}">Reportes</a>
     <a href="/admin/">Administración</a>
     
-    {% if user.is_superuser or user.groups.filter(name="Gerente").exists %}
-      <a href="{% url 'bandeja_solicitudes' %}">📝 Solicitudes</a>
-    {% endif %}
+   {% if user.is_superuser or user.groups.all.0.name == "Gerente" %}
+  <a href="{% url 'bandeja_solicitudes' %}">📝 Solicitudes</a>
+   {% endif %}
 
     <span>{{ user.username }}</span>
     <form action="{% url 'logout' %}" method="post" style="margin:0">{% csrf_token %}<button type="submit">Salir</button></form>
