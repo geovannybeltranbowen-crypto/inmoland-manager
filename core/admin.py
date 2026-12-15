@@ -8,9 +8,6 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
-from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth.models import User
-from hijack.contrib.admin import HijackUserAdminMixin
 
 from .models import (
     Project, Block, Lot, Client, Seller, Sale, Payment,
@@ -623,11 +620,15 @@ class SolicitudCambioAdmin(admin.ModelAdmin):
 
 
 # Desregistrar el UserAdmin por defecto (si está registrado)
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import User
+from hijack.contrib.admin import HijackUserAdminMixin
+
 try:
     admin.site.unregister(User)
 except admin.sites.NotRegistered:
     pass
 
 @admin.register(User)
-class CustomUserAdmin(HijackUserAdminMixin, UserAdmin):
+class CustomUserAdmin(UserAdmin, HijackUserAdminMixin):
     list_display = UserAdmin.list_display + ("hijack_field",)
