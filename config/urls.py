@@ -38,12 +38,6 @@ from core.solicitudes_views import (
     aprobar_solicitud,
     rechazar_solicitud,
     solicitar_eliminacion,
-)
-from core.solicitudes_views import (
-    bandeja_solicitudes,
-    aprobar_solicitud,
-    rechazar_solicitud,
-    solicitar_eliminacion,
     mis_solicitudes,
 )
 from core.legal_views import (
@@ -113,7 +107,8 @@ urlpatterns = [
     path("gerente/solicitar-eliminacion/", solicitar_eliminacion, name="solicitar_eliminacion"),
     path("mis-solicitudes/", mis_solicitudes, name="mis_solicitudes"),
     path("reportes/auditoria/", vista_auditoria, name="auditoria"),
-        # ─── Módulo legal del abogado ───
+
+    # ─── Módulo legal del abogado ───
     path("gerente/legal/", modulo_legal, name="modulo_legal"),
     path("gerente/legal/<int:fee_id>/cobrado/", marcar_cobrado, name="marcar_cobrado"),
     path("gerente/legal/<int:fee_id>/desmarcar/", desmarcar_cobrado, name="desmarcar_cobrado"),
