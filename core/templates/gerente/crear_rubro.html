@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Crear Rubro Legal{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>⚖️ Crear Rubro Legal</h2>
+  <p>Este rubro se agregará al catálogo y, si marcas la casilla, se aplicará a <strong>todos los terrenos vendidos</strong>.</p>
+
+  <form method="post" style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e5e9f1;">
+    {% csrf_token %}
+    <div style="margin-bottom:15px;">
+      <label>Nombre del rubro (obligatorio):</label>
+      <input type="text" name="name" required placeholder="Ej: Minuta, Escritura, Trámite">
+    </div>
+    <div style="margin-bottom:15px;">
+      <label>Monto por terreno (obligatorio):</label>
+      <input type="text" name="amount" required placeholder="Ej: 100.00">
+    </div>
+    <div style="margin-bottom:15px;">
+      <label>
+        <input type="checkbox" name="aplicar_a_todos" checked>
+        Aplicar a todos los terrenos vendidos (crea un pendiente por cada uno)
+      </label>
+    </div>
+    <button type="submit" style="background:#2157a5;color:#fff;padding:10px 20px;border:none;border-radius:7px;cursor:pointer;">Guardar Rubro</button>
+    <a href="{% url 'modulo_legal' %}" style="background:#68758a;color:#fff;padding:10px 20px;border-radius:7px;text-decoration:none;margin-left:10px;">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

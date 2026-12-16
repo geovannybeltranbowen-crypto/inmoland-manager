@@ -51,6 +51,8 @@ from core.legal_views import (
     marcar_cobrado,
     desmarcar_cobrado,
     agregar_rubro,
+    crear_rubro_legal,
+    editar_monto_fee,
 )
 
 admin.site.site_url = "/"
@@ -116,6 +118,8 @@ urlpatterns = [
     path("gerente/legal/<int:fee_id>/cobrado/", marcar_cobrado, name="marcar_cobrado"),
     path("gerente/legal/<int:fee_id>/desmarcar/", desmarcar_cobrado, name="desmarcar_cobrado"),
     path("gerente/legal/lote/<int:lot_id>/agregar/", agregar_rubro, name="agregar_rubro"),
+    path("gerente/legal/crear-rubro/", crear_rubro_legal, name="crear_rubro_legal"),
+    path("gerente/legal/<int:fee_id>/editar-monto/", editar_monto_fee, name="editar_monto_fee"),
 ]
 
 if settings.DEBUG:
