@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Módulo Legal{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>⚖️ Cobros Legales</h2>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">← Volver</a>
+  </div>
+  <p style="color:#666;">Solo visible para el Gerente (abogado). Control paralelo de rubros legales.</p>
+
+  {# ─── TARJETAS RESUMEN ─────────────────────────── #}
+  <div class="cards">
+    <div class="card">
+      <div class="sub">Total rubros</div>
+      <div class="metric">{{ n_rubros }}</div>
+    </div>
+    <div class="card">
+      <div class="sub">Cobrado</div>
+      <div class="metric" style="color:#16a34a;">${{ total_cobrado|floatformat:2 }}</div>
+    </div>
+    <div class="card">
+      <div class="sub">Pendiente</div>
+      <div class="metric" style="color:#dc2626;">${{ total_pendiente|floatformat:2 }}</div>
+    </div>
+    <div class="card">
+      <div class="sub">Rubros pendientes</div>
+      <div class="metric">{{ n_pendientes }}</div>
+    </div>
+  </div>
+
+  {# ─── FILTROS ──────────────────────────────────── #}
+  <form method="get" style="background:#fff; padding:15px; border-radius:10px; margin-bottom:20px; border:1px solid #e5e9f1;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; align-items:end;">
+      <div>
+        <label>Proyecto</label>
+        <select name="proyecto">
+          <option value="">Todos</option>
+          {% for p in proyectos %}
+            <option value="{{ p.id }}" {% if proyecto_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Estado</label>
+        <select name="estado">
+          <option value="">Todos</option>
+          <option value="cobrado" {% if estado == "cobrado" %}selected{% endif %}>Cobrado</option>
+          <option value="pendiente" {% if estado == "pendiente" %}selected{% endif %}>Pendiente</option>
+        </select>
+      </div>
+      <div>
+        <label>Buscar</label>
+        <input type="text" name="q" value="{{ busqueda }}" placeholder="Lote, proyecto o concepto">
+      </div>
+      <div>
+        <button type="submit" style="background:#2157a5;color:#fff;padding:9px 16px;border:none;border-radius:7px;cursor:pointer;">Filtrar</button>
+        <a href="{% url 'modulo_legal' %}" style="background:#68758a;color:#fff;padding:9px 16px;border-radius:7px;text-decoration:none;">Limpiar</a>
+      </div>
+    </div>
+  </form>
+
+  {# ─── A QUIÉN COBRARLE (pendientes agrupados) ──── #}
+  {% if pendientes_por_lote %}
+    <div style="background:#fff3cd; border-left:4px solid #d97706; padding:15px; border-radius:8px; margin-bottom:20px;">
+      <strong>🔔 Pendientes de cobro:</strong>
+      <ul style="margin:10px 0 0 20px;">
+        {% for p in pendientes_por_lote %}
+          <li>
+            <strong>{{ p.lot }}</strong> —
+            {% for f in p.conceptos %}{{ f.concepto }} (${{ f.monto|floatformat:2 }}){% if not forloop.last %}, {% endif %}{% endfor %}
+            — <strong>Total: ${{ p.total|floatformat:2 }}</strong>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {# ─── TABLA DE RUBROS ──────────────────────────── #}
+  <div style="background:#fff; border-radius:10px; padding:15px; border:1px solid #e5e9f1;">
+    <h3>Rubros por terreno</h3>
+    {% if fees %}
+      <table>
+        <thead>
+          <tr>
+            <th>Proyecto</th>
+            <th>Lote</th>
+            <th>Cliente</th>
+            <th>Concepto</th>
+            <th class="num">Monto</th>
+            <th>Estado</th>
+            <th>Fecha cobro</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in fees %}
+            <tr>
+              <td>{{ f.lot.project.name }}</td>
+              <td>{{ f.lot.number }}</td>
+              <td>{{ f.lot.client|default:"—" }}</td>
+              <td>{{ f.concepto }}</td>
+              <td class="num">${{ f.monto|floatformat:2 }}</td>
+              <td>
+                {% if f.cobrado %}
+                  <span style="color:#16a34a;font-weight:bold;">✅ Cobrado</span>
+                {% else %}
+                  <span style="color:#dc2626;font-weight:bold;">⏳ Pendiente</span>
+                {% endif %}
+              </td>
+              <td>{{ f.fecha_cobro|date:"d/m/Y"|default:"—" }}</td>
+              <td>
+                {% if f.cobrado %}
+                  <a href="{% url 'desmarcar_cobrado' f.id %}" class="btn btn-sm" style="background:#68758a;color:#fff;padding:4px 10px;border-radius:5px;font-size:12px;">Desmarcar</a>
+                {% else %}
+                  <a href="{% url 'marcar_cobrado' f.id %}" class="btn btn-sm" style="background:#16a34a;color:#fff;padding:4px 10px;border-radius:5px;font-size:12px;">Marcar cobrado</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="sub">No hay rubros legales registrados. Agrégalos desde el admin o desde el botón "Agregar rubro".</p>
+    {% endif %}
+  </div>
+
+  {# ─── BOTÓN PARA AGREGAR RUBRO ─────────────────── #}
+  <div style="margin-top:20px;">
+    <h3>Agregar rubro a un terreno</h3>
+    <form method="get" action="" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+      <div>
+        <label>Selecciona un terreno:</label>
+        <select name="lot_id" id="lot_id_select" onchange="document.getElementById('btn_agregar').href='/gerente/legal/lote/' + this.value + '/agregar/'">
+          <option value="">-- Selecciona --</option>
+          {% for l in lotes_con_venta %}
+            <option value="{{ l.id }}">{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <a id="btn_agregar" href="#" style="background:#2157a5;color:#fff;padding:9px 16px;border-radius:7px;text-decoration:none;">Agregar rubro</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

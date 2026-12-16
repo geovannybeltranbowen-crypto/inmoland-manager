@@ -488,3 +488,17 @@ except admin.sites.NotRegistered:
 @admin.register(User)
 class CustomUserAdmin(HijackUserAdminMixin, UserAdmin):
     pass
+
+from .models import LotFee
+
+@admin.register(LotFee)
+class LotFeeAdmin(admin.ModelAdmin):
+    list_display = ("lot", "concepto", "monto", "cobrado", "fecha_cobro", "creado_por")
+    list_filter = ("cobrado", "lot__project", "legal_fee")
+    search_fields = ("concepto", "lot__number", "lot__project__name")
+    readonly_fields = ("creado_por", "creado_en")
+
+    def save_model(self, request, obj, form, change):
+        if not change and not obj.creado_por:
+            obj.creado_por = request.user
+        super().save_model(request, obj, form, change)
