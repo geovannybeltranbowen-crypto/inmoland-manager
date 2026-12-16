@@ -14,11 +14,11 @@ class Project(models.Model):
     notes = models.TextField("Notas", blank=True)
     created_at = models.DateTimeField("Creado", auto_now_add=True)
     plan_image = models.ImageField(
-    "Plano del proyecto",
-    upload_to="planos_proyectos/",
-    blank=True,
-    null=True,
-)
+        "Plano del proyecto",
+        upload_to="planos_proyectos/",
+        blank=True,
+        null=True,
+    )
 
     class Meta:
         ordering = ["name"]
@@ -48,7 +48,6 @@ class Lot(models.Model):
     back_m = models.DecimalField("Fondo / Sur (m)", max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     right_side_m = models.DecimalField("Derecho / Este (m)", max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     left_side_m = models.DecimalField("Izquierdo / Oeste (m)", max_digits=8, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
-        # Nombres de los linderos (colindantes)
     north_boundary = models.CharField("Lindero Norte (Colindante)", max_length=100, blank=True)
     south_boundary = models.CharField("Lindero Sur (Colindante)", max_length=100, blank=True)
     east_boundary = models.CharField("Lindero Este (Colindante)", max_length=100, blank=True)
@@ -77,7 +76,6 @@ class Client(models.Model):
     whatsapp = models.CharField("WhatsApp", max_length=30, blank=True)
     accepts_notifications = models.BooleanField("Acepta notificaciones", default=False)
     notes = models.TextField("Notas", blank=True)
-        # Campos para la ficha de reserva
     marital_status = models.CharField("Estado Civil", max_length=50, blank=True)
     age = models.PositiveIntegerField("Edad", null=True, blank=True)
     occupation = models.CharField("Ocupación", max_length=100, blank=True)
@@ -91,13 +89,10 @@ class Client(models.Model):
     secondary_street = models.CharField("Calle Secundaria", max_length=100, blank=True)
     house_number = models.CharField("N° Casa", max_length=20, blank=True)
     monthly_income = models.DecimalField("Ingreso Mensual", max_digits=12, decimal_places=2, null=True, blank=True)
-    # Datos del cónyuge
     spouse_name = models.CharField("Nombre del Cónyuge", max_length=200, blank=True)
     spouse_id = models.CharField("C.I. Cónyuge", max_length=20, blank=True)
     spouse_phone = models.CharField("Celular Cónyuge", max_length=30, blank=True)
     spouse_age = models.PositiveIntegerField("Edad Cónyuge", null=True, blank=True)
-    # ... (campos anteriores)
-    # Datos para la minuta
     spouse_marital_status = models.CharField("Estado civil del cónyuge", max_length=50, blank=True)
     spouse_nationality = models.CharField("Nacionalidad del cónyuge", max_length=50, blank=True)
 
@@ -136,75 +131,23 @@ class Sale(models.Model):
         PROMESA = "promesa", "Promesa de Compraventa"
         VENTA = "venta", "Venta Definitiva"
 
-    etapa = models.CharField(
-        "Etapa del negocio", 
-        max_length=15, 
-        choices=Etapa.choices, 
-        default=Etapa.VENTA
-    )
-
+    etapa = models.CharField("Etapa del negocio", max_length=15, choices=Etapa.choices, default=Etapa.VENTA)
     lot = models.ForeignKey(Lot, on_delete=models.PROTECT, related_name="sales", verbose_name="Lote")
     client = models.ForeignKey(Client, on_delete=models.PROTECT, related_name="sales", verbose_name="Cliente")
     seller = models.ForeignKey(Seller, on_delete=models.PROTECT, related_name="sales", verbose_name="Vendedor")
     sale_type = models.CharField("Modalidad", max_length=10, choices=SaleType.choices)
     sale_date = models.DateField("Fecha de venta", default=timezone.localdate)
-    first_due_date = models.DateField(
-        "Fecha de primer vencimiento", 
-        null=True, 
-        blank=True, 
-        help_text="Si se deja vacío, se usará la fecha de venta."
-    )
-    initial_irregular_payments = models.CharField(
-        "Cuotas iniciales irregulares (separadas por coma)", 
-        max_length=255, 
-        blank=True, 
-        help_text="Ej: 1000, 1000, 11249.42"
-    )
+    first_due_date = models.DateField("Fecha de primer vencimiento", null=True, blank=True, help_text="Si se deja vacío, se usará la fecha de venta.")
+    initial_irregular_payments = models.CharField("Cuotas iniciales irregulares (separadas por coma)", max_length=255, blank=True, help_text="Ej: 1000, 1000, 11249.42")
     final_price = models.DecimalField("Precio final", max_digits=14, decimal_places=2, validators=[MinValueValidator(0)])
-    discount_amount = models.DecimalField(
-        "Descuento Aplicado ($)", 
-        max_digits=14, 
-        decimal_places=2, 
-        default=0, 
-        editable=False  # Se calcula solo, no se edita a mano
-    )
+    discount_amount = models.DecimalField("Descuento Aplicado ($)", max_digits=14, decimal_places=2, default=0, editable=False)
     initial_payment = models.DecimalField("Abono inicial", max_digits=14, decimal_places=2, default=0, validators=[MinValueValidator(0)])
-        # Configuración del crédito
-    credit_months = models.PositiveSmallIntegerField(
-        "Plazo del crédito (meses)",
-        default=30,
-    )
-
-    interest_type = models.CharField(
-        "Tipo de interés",
-        max_length=15,
-        choices=[
-            ("none", "Sin intereses"),
-            ("monthly_rate", "Con tasa mensual"),
-        ],
-        default="none",
-    )
-
-    monthly_interest_rate = models.DecimalField(
-    "Tasa de interés mensual (%)",
-    max_digits=6,
-    decimal_places=3,
-    default=0,
-    validators=[MinValueValidator(0)],
-)
+    credit_months = models.PositiveSmallIntegerField("Plazo del crédito (meses)", default=30)
+    interest_type = models.CharField("Tipo de interés", max_length=15, choices=[("none", "Sin intereses"), ("monthly_rate", "Con tasa mensual")], default="none")
+    monthly_interest_rate = models.DecimalField("Tasa de interés mensual (%)", max_digits=6, decimal_places=3, default=0, validators=[MinValueValidator(0)])
     notes = models.TextField("Notas", blank=True)
-
-    final_beneficiary_name = models.CharField(
-        "Nombre del Beneficiario Final (Escritura)", 
-        max_length=200, 
-        blank=True,
-        help_text="Opcional. Si el que firma no es el mismo que recibirá la escritura."
-    )
-    final_beneficiary_id = models.CharField(
-        "Cédula del Beneficiario Final", 
-        max_length=20, 
-        blank=True
-    )
+    final_beneficiary_name = models.CharField("Nombre del Beneficiario Final (Escritura)", max_length=200, blank=True, help_text="Opcional. Si el que firma no es el mismo que recibirá la escritura.")
+    final_beneficiary_id = models.CharField("Cédula del Beneficiario Final", max_length=20, blank=True)
 
     class Meta:
         ordering = ["-sale_date", "-id"]
@@ -214,29 +157,23 @@ class Sale(models.Model):
     def __str__(self):
         return f"{self.lot} — {self.client}"
 
-    
     @property
     def total_paid(self):
         """Suma de todos los pagos registrados."""
-        return self.payments.aggregate(
-            total=models.Sum("amount")
-        )["total"] or Decimal("0.00")
+        return self.payments.aggregate(total=models.Sum("amount"))["total"] or Decimal("0.00")
 
     @property
     def paid_percentage(self):
-        """Porcentaje pagado considerando el abono inicial."""
         if self.final_price <= Decimal("0.00"):
             return Decimal("0.00")
-
         percentage = self.total_paid * Decimal("100") / self.final_price
         return min(Decimal("100.00"), percentage)
 
     @property
     def amount_to_half(self):
-        """Monto que falta para llegar al 50 % del precio de venta."""
         target = self.final_price * Decimal("0.50")
         return max(Decimal("0.00"), target - self.total_paid)
-    
+
     def generate_installments(self):
         from calendar import monthrange
         from decimal import ROUND_HALF_UP
@@ -246,32 +183,25 @@ class Sale(models.Model):
             sale = Sale.objects.select_for_update().get(pk=self.pk)
             if sale.sale_type != Sale.SaleType.CREDIT:
                 raise ValidationError("Solo se puede generar un calendario para ventas a crédito.")
-            
-            # 1. Limpiamos cuotas viejas
+
             Installment.objects.filter(sale=sale).delete()
 
-            # 2. Procesamos las cuotas irregulares
             irregular_amounts = []
             if sale.initial_irregular_payments:
                 try:
-                    irregular_amounts = [
-                        Decimal(x.strip()) for x in sale.initial_irregular_payments.split(',') 
-                        if x.strip()
-                    ]
+                    irregular_amounts = [Decimal(x.strip()) for x in sale.initial_irregular_payments.split(',') if x.strip()]
                 except Exception:
                     raise ValidationError("El formato de las cuotas irregulares es incorrecto. Usa comas.")
 
             irregular_total = sum(irregular_amounts, Decimal("0.00"))
             balance = sale.final_price - sale.initial_payment - irregular_total
-            
+
             if balance <= 0:
                 raise ValidationError("El saldo a financiar es cero o negativo.")
 
-            # 3. Fechas: Las irregulares usan la fecha de venta (sale_date)
-            # Las del crédito usan la fecha de primer vencimiento (first_due_date)
             start_date_irregular = sale.sale_date
             start_date_credit = sale.first_due_date if sale.first_due_date else sale.sale_date
-            
+
             month_cursor = 0
             for i, amount in enumerate(irregular_amounts, start=1):
                 month_cursor += 1
@@ -286,7 +216,6 @@ class Sale(models.Model):
                     amount=amount,
                 )
 
-            # 4. Generamos las cuotas del crédito
             months = sale.credit_months
             rate = (sale.monthly_interest_rate / Decimal("100") if sale.interest_type == "monthly_rate" else Decimal("0"))
             if rate > 0:
@@ -298,9 +227,7 @@ class Sale(models.Model):
             remaining_balance = balance
             for n in range(1, months + 1):
                 number = len(irregular_amounts) + n
-                month_cursor = n - 1 # Reiniciamos el cursor para las cuotas del crédito
-                
-                # Calculamos el mes de la cuota del crédito (empezando desde first_due_date)
+                month_cursor = n - 1
                 year = start_date_credit.year + (start_date_credit.month - 1 + month_cursor) // 12
                 month = (start_date_credit.month - 1 + month_cursor) % 12 + 1
                 day = min(start_date_credit.day, monthrange(year, month)[1])
@@ -317,7 +244,7 @@ class Sale(models.Model):
                 else:
                     amount = payment_amount
                     principal = amount - interest
-                
+
                 principal = principal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 interest = interest.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 amount = (principal + interest).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -331,38 +258,27 @@ class Sale(models.Model):
             return len(irregular_amounts) + months
 
     def save(self, *args, **kwargs):
-        # Validación de seguridad: Venta al contado debe pagarse completo
-        # PERO NO aplica si es una Reserva
         if self.sale_type == Sale.SaleType.CASH and self.etapa != Sale.Etapa.RESERVA:
             if self.initial_payment != self.final_price:
-                from django.core.exceptions import ValidationError
                 raise ValidationError("Error: En una venta de contado, el abono inicial debe ser igual al precio final del lote.")
-        
-        super().save(*args, **kwargs) 
+        super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-            # Antes de borrar la venta, liberamos el lote
-            lote = self.lot
-            lote.status = Lot.Status.AVAILABLE
-            lote.save(update_fields=["status"])
-            # Ahora sí, borramos la venta
-            super().delete(*args, **kwargs)
-    
+        lote = self.lot
+        lote.status = Lot.Status.AVAILABLE
+        lote.save(update_fields=["status"])
+        super().delete(*args, **kwargs)
+
     def refresh_commission(self):
         commission, _ = Commission.objects.get_or_create(
             sale=self,
-            defaults={
-                "seller": self.seller,
-                "amount": self.seller.fixed_commission,
-            },
+            defaults={"seller": self.seller, "amount": self.seller.fixed_commission},
         )
-
         commission.seller = self.seller
         commission.amount = self.seller.fixed_commission
 
         if Promise.objects.filter(sale=self).exists():
             if self.paid_percentage >= Decimal("50.00"):
-                # No cambiar una comisión que ya fue pagada.
                 if commission.status != Commission.Status.PAID:
                     commission.status = Commission.Status.ENABLED
             else:
@@ -375,28 +291,14 @@ class Sale(models.Model):
         commission.save()
 
 
-
 class Payment(models.Model):
     sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name="payments", verbose_name="Venta")
-    installment = models.ForeignKey(
-        "Installment",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="payments",
-        verbose_name="Cuota relacionada",
-    )
+    installment = models.ForeignKey("Installment", on_delete=models.SET_NULL, null=True, blank=True, related_name="payments", verbose_name="Cuota relacionada")
     payment_date = models.DateField("Fecha de pago", default=timezone.localdate)
     amount = models.DecimalField("Monto pagado", max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     reference = models.CharField("Referencia / comprobante", max_length=255, blank=True)
     notes = models.TextField("Notas", blank=True)
-    receipt_image = models.ImageField(
-        "Comprobante de pago", 
-        upload_to="comprobantes/", 
-        blank=True, 
-        null=True,
-        help_text="Sube la foto o captura de la transferencia/depósito."
-    )
+    receipt_image = models.ImageField("Comprobante de pago", upload_to="comprobantes/", blank=True, null=True, help_text="Sube la foto o captura de la transferencia/depósito.")
 
     class Meta:
         ordering = ["-payment_date", "-id"]
@@ -406,30 +308,20 @@ class Payment(models.Model):
     def __str__(self):
         return f"{self.sale} — ${self.amount}"
 
-    
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
-
-        # Actualizar la comisión de la venta.
         self.sale.refresh_commission()
-
-        # Actualizar el estado de la cuota relacionada.
         if self.installment_id:
             self.installment.refresh_status()
-    
+
     def delete(self, *args, **kwargs):
         installment = self.installment
         sale = self.sale
-
         result = super().delete(*args, **kwargs)
-
         if installment:
             installment.refresh_status()
-
         sale.refresh_commission()
-
         return result
-
 
 
 class Promise(models.Model):
@@ -476,7 +368,7 @@ class Commission(models.Model):
         return f"{self.seller} — ${self.amount} ({self.get_status_display()})"
 
 
-    class LegalFee(models.Model):
+class LegalFee(models.Model):
     name = models.CharField("Rubro", max_length=100)
     amount = models.DecimalField("Valor (USD)", max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     active = models.BooleanField("Activo", default=True)
@@ -495,8 +387,8 @@ class Commission(models.Model):
     def __str__(self):
         return f"{self.name} — ${self.amount}"
 
+
 class Block(models.Model):
-    """Cuadra/manzana identificada por texto libre (A, B, 1, 2, etc.)."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="blocks", verbose_name="Proyecto")
     code = models.CharField("Código de cuadra/manzana", max_length=30)
     name = models.CharField("Nombre visible", max_length=100, blank=True)
@@ -515,7 +407,6 @@ class Block(models.Model):
 
 
 class ProjectPlan(models.Model):
-    """PDF opcional de referencia; no sustituye los datos ni la geometría de los lotes."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="plans", verbose_name="Proyecto")
     title = models.CharField("Nombre del plano", max_length=150, default="Plano de referencia")
     pdf_file = models.FileField("PDF de referencia", upload_to="planos_referencia/%Y/%m/")
@@ -538,7 +429,6 @@ class ProjectPlan(models.Model):
 
 
 class LotGeometry(models.Model):
-    """Contorno gráfico de un lote en coordenadas normalizadas 0..1 respecto al plano."""
     lot = models.OneToOneField(Lot, on_delete=models.CASCADE, related_name="geometry", verbose_name="Lote")
     points = models.JSONField("Puntos del contorno", default=list, blank=True)
     page_number = models.PositiveIntegerField("Página del plano", default=1)
@@ -551,6 +441,7 @@ class LotGeometry(models.Model):
     def __str__(self):
         return f"Contorno — {self.lot}"
 
+
 class Installment(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pendiente"
@@ -558,75 +449,34 @@ class Installment(models.Model):
         PAID = "paid", "Pagada"
         OVERDUE = "overdue", "Vencida"
 
-    sale = models.ForeignKey(
-        Sale,
-        on_delete=models.CASCADE,
-        related_name="installments",
-        verbose_name="Venta",
-    )
+    sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name="installments", verbose_name="Venta")
     number = models.PositiveSmallIntegerField("Número de cuota")
     due_date = models.DateField("Fecha de vencimiento")
-    principal_amount = models.DecimalField(
-        "Capital",
-        max_digits=14,
-        decimal_places=2,
-        default=Decimal("0.00"),
-    )
-    interest_amount = models.DecimalField(
-        "Interés",
-        max_digits=14,
-        decimal_places=2,
-        default=Decimal("0.00"),
-    )
-    amount = models.DecimalField(
-        "Total de la cuota",
-        max_digits=14,
-        decimal_places=2,
-    )
-    status = models.CharField(
-        "Estado",
-        max_length=10,
-        choices=Status.choices,
-        default=Status.PENDING,
-    )
+    principal_amount = models.DecimalField("Capital", max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    interest_amount = models.DecimalField("Interés", max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    amount = models.DecimalField("Total de la cuota", max_digits=14, decimal_places=2)
+    status = models.CharField("Estado", max_length=10, choices=Status.choices, default=Status.PENDING)
     notes = models.TextField("Notas", blank=True)
 
     class Meta:
         ordering = ["sale", "number"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["sale", "number"],
-                name="unique_installment_per_sale",
-            )
-        ]
+        constraints = [models.UniqueConstraint(fields=["sale", "number"], name="unique_installment_per_sale")]
         verbose_name = "Cuota programada"
         verbose_name_plural = "Cuotas programadas"
 
     def __str__(self):
-        return (
-            f"Cuota {self.number} — {self.sale} — "
-            f"${self.amount}"
-        )
+        return f"Cuota {self.number} — {self.sale} — ${self.amount}"
 
     @property
     def total_paid(self):
-        """Total de pagos reales asociados a esta cuota."""
-        total = self.payments.aggregate(
-            total=models.Sum("amount")
-        )["total"]
-
+        total = self.payments.aggregate(total=models.Sum("amount"))["total"]
         return total or Decimal("0.00")
 
     @property
     def remaining_amount(self):
-        """Saldo pendiente de la cuota."""
-        return max(
-            Decimal("0.00"),
-            self.amount - self.total_paid,
-        )
+        return max(Decimal("0.00"), self.amount - self.total_paid)
 
     def refresh_status(self):
-        """Actualizar el estado según los pagos y el vencimiento."""
         if self.remaining_amount <= Decimal("0.00"):
             new_status = self.Status.PAID
         elif self.total_paid > Decimal("0.00"):
@@ -640,15 +490,13 @@ class Installment(models.Model):
             self.status = new_status
             self.save(update_fields=["status"])
 
-        # Si esta cuota acaba de pagarse, verificamos si es la última del crédito
         if new_status == self.Status.PAID:
             venta = self.sale
-            # Verificamos si TODAS las cuotas de esta venta están pagadas
             if not venta.installments.exclude(status=self.Status.PAID).exists():
-                # Si ya no quedan cuotas pendientes, el lote pasa a Vendido (Rojo Oscuro)
                 lote = venta.lot
-                lote.status = Lot.Status.CASH  # O Lot.Status.DEED si prefieres Escriturado
+                lote.status = Lot.Status.CASH
                 lote.save(update_fields=["status"])
+
 
 class SolicitudCambio(models.Model):
     ESTADO_CHOICES = [
@@ -661,21 +509,15 @@ class SolicitudCambio(models.Model):
         ("modify", "Modificar"),
     ]
 
-    modelo = models.CharField("Modelo afectado", max_length=50)  # "Payment", "Sale", etc.
+    modelo = models.CharField("Modelo afectado", max_length=50)
     objeto_id = models.IntegerField("ID del objeto")
     accion = models.CharField("Acción", max_length=10, choices=ACCION_CHOICES)
     datos_nuevos = models.JSONField("Datos nuevos", default=dict, blank=True)
     motivo = models.TextField("Motivo de la solicitud")
-    solicitado_por = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
-        related_name="solicitudes_creadas", verbose_name="Solicitado por"
-    )
+    solicitado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="solicitudes_creadas", verbose_name="Solicitado por")
     fecha_solicitud = models.DateTimeField("Fecha de solicitud", auto_now_add=True)
     estado = models.CharField("Estado", max_length=10, choices=ESTADO_CHOICES, default="pendiente")
-    aprobado_por = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
-        related_name="solicitudes_aprobadas", verbose_name="Aprobado por"
-    )
+    aprobado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="solicitudes_aprobadas", verbose_name="Aprobado por")
     fecha_respuesta = models.DateTimeField("Fecha de respuesta", null=True, blank=True)
     observacion_gerente = models.TextField("Observación del gerente", blank=True)
 
@@ -687,31 +529,16 @@ class SolicitudCambio(models.Model):
     def __str__(self):
         return f"{self.get_accion_display()} {self.modelo} #{self.objeto_id} ({self.estado})"
 
+
 class LotFee(models.Model):
-    """
-    Rubro legal aplicado a un terreno específico.
-    Control paralelo del abogado (Gerente). NO afecta Payment ni el estado de cuenta del lote.
-    """
-    lot = models.ForeignKey(
-        Lot, on_delete=models.CASCADE, related_name="legal_fees",
-        verbose_name="Terreno"
-    )
-    legal_fee = models.ForeignKey(
-        LegalFee, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="lot_fees", verbose_name="Rubro del catálogo (opcional)"
-    )
+    lot = models.ForeignKey(Lot, on_delete=models.CASCADE, related_name="legal_fees", verbose_name="Terreno")
+    legal_fee = models.ForeignKey(LegalFee, on_delete=models.SET_NULL, null=True, blank=True, related_name="lot_fees", verbose_name="Rubro del catálogo (opcional)")
     concepto = models.CharField("Concepto", max_length=150)
-    monto = models.DecimalField(
-        "Monto (USD)", max_digits=12, decimal_places=2,
-        validators=[MinValueValidator(0)]
-    )
+    monto = models.DecimalField("Monto (USD)", max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     cobrado = models.BooleanField("¿Cobrado?", default=False)
     fecha_cobro = models.DateField("Fecha de cobro", null=True, blank=True)
     notas = models.TextField("Notas", blank=True)
-    creado_por = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-        verbose_name="Creado por"
-    )
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Creado por")
     creado_en = models.DateTimeField("Creado en", auto_now_add=True)
 
     class Meta:
@@ -723,10 +550,8 @@ class LotFee(models.Model):
         return f"{self.lot} — {self.concepto}: ${self.monto} ({'Cobrado' if self.cobrado else 'Pendiente'})"
 
     def save(self, *args, **kwargs):
-        # Si se marca como cobrado y no tiene fecha, ponemos hoy
         if self.cobrado and not self.fecha_cobro:
             self.fecha_cobro = timezone.localdate()
-        # Si se desmarca como cobrado, limpiamos la fecha
         if not self.cobrado:
             self.fecha_cobro = None
-        super().save(*args, **kwargs)    
+        super().save(*args, **kwargs)
