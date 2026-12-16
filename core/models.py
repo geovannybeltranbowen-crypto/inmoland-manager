@@ -476,10 +476,15 @@ class Commission(models.Model):
         return f"{self.seller} — ${self.amount} ({self.get_status_display()})"
 
 
-class LegalFee(models.Model):
+    class LegalFee(models.Model):
     name = models.CharField("Rubro", max_length=100)
     amount = models.DecimalField("Valor (USD)", max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     active = models.BooleanField("Activo", default=True)
+    aplicar_a_todos = models.BooleanField(
+        "Aplicar a todos los terrenos vendidos",
+        default=True,
+        help_text="Si está marcado, este rubro se aplica automáticamente a todos los terrenos vendidos."
+    )
     notes = models.TextField("Notas", blank=True)
 
     class Meta:
@@ -489,7 +494,6 @@ class LegalFee(models.Model):
 
     def __str__(self):
         return f"{self.name} — ${self.amount}"
-
 
 class Block(models.Model):
     """Cuadra/manzana identificada por texto libre (A, B, 1, 2, etc.)."""

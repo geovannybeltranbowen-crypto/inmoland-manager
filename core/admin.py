@@ -458,10 +458,11 @@ class CommissionAdmin(admin.ModelAdmin):
 
 
 # ─── LEGAL FEE ─────────────────────────────────────────────
+
 @admin.register(LegalFee)
 class LegalFeeAdmin(admin.ModelAdmin):
-    list_display = ("name", "amount", "active")
-    list_filter = ("active",)
+    list_display = ("name", "amount", "active", "aplicar_a_todos")
+    list_filter = ("active", "aplicar_a_todos")
     search_fields = ("name",)
 
 
