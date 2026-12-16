@@ -146,3 +146,24 @@ def agregar_rubro(request, lot_id):
         "lot": lot,
         "legal_fees": legal_fees,
     })
+@login_required
+def editar_monto_fee(request, fee_id):
+    """Editar el monto de un rubro en un terreno específico."""
+    if not _es_gerente_o_admin(request.user):
+        raise PermissionDenied
+
+    fee = get_object_or_404(LotFee, pk=fee_id)
+
+    if request.method == "POST":
+        monto = request.POST.get("monto", "").strip()
+        if not monto:
+            messages.error(request, "El monto es obligatorio.")
+        else:
+            try:
+                fee.monto = Decimal(monto.replace(",", ".")).quantize(Decimal("0.01"))
+                fee.save()
+                messages.success(request, f"Monto de '{fee.concepto}' actualizado a ${fee.monto}.")
+                return redirect("modulo_legal")
+            except Exception:
+                messages.error(request, "Monto inválido.")
+    return render(request, "gerente/editar_monto.html", {"fee": fee})

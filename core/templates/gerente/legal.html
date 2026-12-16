@@ -28,6 +28,13 @@
     </div>
   </div>
 
+  {# ─── BOTÓN CREAR RUBRO ────────────────────────── #}
+  <div style="margin-bottom:20px;">
+    <a href="{% url 'crear_rubro_legal' %}" style="background:#2157a5;color:#fff;padding:10px 20px;border-radius:7px;text-decoration:none;font-weight:bold;">
+      ➕ Crear nuevo rubro (se aplica a todos los terrenos)
+    </a>
+  </div>
+
   {# ─── FILTROS ──────────────────────────────────── #}
   <form method="get" style="background:#fff; padding:15px; border-radius:10px; margin-bottom:20px; border:1px solid #e5e9f1;">
     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; align-items:end;">
@@ -107,6 +114,7 @@
               </td>
               <td>{{ f.fecha_cobro|date:"d/m/Y"|default:"—" }}</td>
               <td>
+                <a href="{% url 'editar_monto_fee' f.id %}" class="btn btn-sm" style="background:#d97706;color:#fff;padding:4px 10px;border-radius:5px;font-size:12px;">✏️ Editar monto</a>
                 {% if f.cobrado %}
                   <a href="{% url 'desmarcar_cobrado' f.id %}" class="btn btn-sm" style="background:#68758a;color:#fff;padding:4px 10px;border-radius:5px;font-size:12px;">Desmarcar</a>
                 {% else %}
