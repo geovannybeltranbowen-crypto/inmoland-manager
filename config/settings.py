@@ -23,7 +23,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     'cloudinary',
     "django.contrib.sites",
-    "core",
+    "core.apps.CoreConfig",
     "django_binary_builder",
     "auditlog",
     "hijack",

@@ -11,6 +11,7 @@ from core.ventas_views import lista_ventas
 from core.pagos_views import registrar_pago_cuota, anular_pago
 from core.importar_clientes_views import importar_clientes
 from core.ventas_formularios import nueva_reserva, registrar_venta_final, desistir_reserva
+from core.auditoria_views import auditoria as vista_auditoria
 from core.reportes_pdf_views import (
     generar_pdf_reserva,
     generar_pdf_minuta,
@@ -103,6 +104,7 @@ urlpatterns = [
     path("gerente/solicitudes/<int:solicitud_id>/rechazar/", rechazar_solicitud, name="rechazar_solicitud"),
     path("gerente/solicitar-eliminacion/", solicitar_eliminacion, name="solicitar_eliminacion"),
     path("mis-solicitudes/", mis_solicitudes, name="mis_solicitudes"),
+    path("reportes/auditoria/", vista_auditoria, name="auditoria"),
 ]
 
 if settings.DEBUG:

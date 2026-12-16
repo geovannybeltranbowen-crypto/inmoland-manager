@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Auditoría{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>🕵️ Panel de Auditoría</h2>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">← Volver</a>
+  </div>
+  <p style="color:#666;">Solo visible para Gerente y Administrador. Registro de todos los movimientos del sistema.</p>
+
+  {# ─── TARJETAS RESUMEN ─────────────────────────── #}
+  <div class="cards">
+    <div class="card">
+      <div class="sub">Total movimientos</div>
+      <div class="metric">{{ total_logs }}</div>
+    </div>
+    <div class="card">
+      <div class="sub">Creaciones</div>
+      <div class="metric" style="color:#16a34a;">{{ total_creaciones }}</div>
+    </div>
+    <div class="card">
+      <div class="sub">Modificaciones</div>
+      <div class="metric" style="color:#d97706;">{{ total_modificaciones }}</div>
+    </div>
+    <div class="card">
+      <div class="sub">Eliminaciones</div>
+      <div class="metric" style="color:#dc2626;">{{ total_eliminaciones }}</div>
+    </div>
+    <div class="card">
+      <div class="sub">Usuarios activos</div>
+      <div class="metric">{{ usuarios_activos }}</div>
+    </div>
+  </div>
+
+  {# ─── FILTROS ──────────────────────────────────── #}
+  <form method="get" style="background:#fff; padding:15px; border-radius:10px; margin-bottom:20px; border:1px solid #e5e9f1;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; align-items:end;">
+      <div>
+        <label>Usuario</label>
+        <select name="usuario">
+          <option value="">Todos</option>
+          {% for u in usuarios %}
+            <option value="{{ u.username }}" {% if filtro_usuario == u.username %}selected{% endif %}>{{ u.username }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Acción</label>
+        <select name="accion">
+          <option value="">Todas</option>
+          <option value="0" {% if filtro_accion == "0" %}selected{% endif %}>Creación</option>
+          <option value="1" {% if filtro_accion == "1" %}selected{% endif %}>Modificación</option>
+          <option value="2" {% if filtro_accion == "2" %}selected{% endif %}>Eliminación</option>
+        </select>
+      </div>
+      <div>
+        <label>Modelo</label>
+        <select name="modelo">
+          <option value="">Todos</option>
+          {% for m in modelos %}
+            <option value="{{ m }}" {% if filtro_modelo == m %}selected{% endif %}>{{ m|capfirst }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Desde</label>
+        <input type="date" name="desde" value="{{ filtro_desde }}">
+      </div>
+      <div>
+        <label>Hasta</label>
+        <input type="date" name="hasta" value="{{ filtro_hasta }}">
+      </div>
+      <div>
+        <button type="submit" style="background:#2157a5;color:#fff;padding:9px 16px;border:none;border-radius:7px;cursor:pointer;">Filtrar</button>
+        <a href="{% url 'auditoria' %}" style="background:#68758a;color:#fff;padding:9px 16px;border-radius:7px;text-decoration:none;">Limpiar</a>
+      </div>
+    </div>
+  </form>
+
+  {# ─── RESUMEN POR USUARIO ──────────────────────── #}
+  <div style="background:#fff; border-radius:10px; padding:15px; margin-bottom:20px; border:1px solid #e5e9f1;">
+    <h3>Resumen por usuario</h3>
+    {% if resumen_usuarios %}
+      <table>
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th class="num">Total</th>
+            <th class="num">Creó</th>
+            <th class="num">Modificó</th>
+            <th class="num">Eliminó</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in resumen_usuarios %}
+            <tr>
+              <td>{{ r.actor__username }}</td>
+              <td class="num">{{ r.total }}</td>
+              <td class="num" style="color:#16a34a;">{{ r.creaciones }}</td>
+              <td class="num" style="color:#d97706;">{{ r.modificaciones }}</td>
+              <td class="num" style="color:#dc2626;">{{ r.eliminaciones }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="sub">No hay movimientos registrados en el período seleccionado.</p>
+    {% endif %}
+  </div>
+
+  {# ─── TABLA DETALLADA ──────────────────────────── #}
+  <div style="background:#fff; border-radius:10px; padding:15px; border:1px solid #e5e9f1;">
+    <h3>Movimientos detallados (últimos 500)</h3>
+    {% if logs %}
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Usuario</th>
+            <th>Acción</th>
+            <th>Modelo</th>
+            <th>Objeto</th>
+            <th>Cambios</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td>{{ log.timestamp|date:"d/m/Y H:i" }}</td>
+              <td>{{ log.actor.username|default:"—" }}</td>
+              <td>
+                {% if log.action == 0 %}<span style="color:#16a34a;font-weight:bold;">Creación</span>
+                {% elif log.action == 1 %}<span style="color:#d97706;font-weight:bold;">Modificación</span>
+                {% elif log.action == 2 %}<span style="color:#dc2626;font-weight:bold;">Eliminación</span>{% endif %}
+              </td>
+              <td>{{ log.content_type.name }}</td>
+              <td>{{ log.object_repr }}</td>
+              <td style="white-space:normal; max-width:400px; font-size:12px;">{{ log.changes|truncatechars:200 }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="sub">No hay movimientos con los filtros seleccionados.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
