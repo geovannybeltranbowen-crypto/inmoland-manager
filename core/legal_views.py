@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.db.models import Sum, Count
+from django.db.models import Sum
 from django.utils import timezone
 from decimal import Decimal
 from .models import Lot, LotFee, LegalFee, Project
@@ -21,13 +21,12 @@ def modulo_legal(request):
     if not _es_gerente_o_admin(request.user):
         raise PermissionDenied("Solo el Gerente puede ver el módulo legal.")
 
-    # Filtros
     proyecto_id = request.GET.get("proyecto", "").strip()
     estado = request.GET.get("estado", "").strip()
     busqueda = request.GET.get("q", "").strip()
 
-    # Traemos los rubros legales con relaciones
-    fees = LotFee.objects.select_related("lot", "lot__project", "lot__client", "legal_fee").all()
+    # Traemos los rubros legales con relaciones VÁLIDAS (sin lot__client)
+    fees = LotFee.objects.select_related("lot", "lot__project", "legal_fee").all()
 
     if proyecto_id:
         fees = fees.filter(lot__project_id=proyecto_id)
@@ -46,15 +45,9 @@ def modulo_legal(request):
 
     fees = fees.order_by("lot__project__name", "lot__number", "concepto")
 
-    # Totales
-    total_cobrado = fees.filter(cobrado=True).aggregate(
-        total=Sum("monto")
-    )["total"] or Decimal("0.00")
-    total_pendiente = fees.filter(cobrado=False).aggregate(
-        total=Sum("monto")
-    )["total"] or Decimal("0.00")
+    total_cobrado = fees.filter(cobrado=True).aggregate(total=Sum("monto"))["total"] or Decimal("0.00")
+    total_pendiente = fees.filter(cobrado=False).aggregate(total=Sum("monto"))["total"] or Decimal("0.00")
 
-    # Terrenos con rubros pendientes (para saber a quién cobrarle)
     pendientes_por_lote = {}
     for f in fees.filter(cobrado=False):
         key = f.lot_id
@@ -70,7 +63,6 @@ def modulo_legal(request):
     proyectos = Project.objects.order_by("name")
     legal_fees = LegalFee.objects.filter(active=True).order_by("name")
 
-    # ─── NUEVO: lotes con venta para el dropdown ───
     lotes_con_venta = Lot.objects.filter(
         sales__isnull=False
     ).distinct().order_by("project__name", "number")
@@ -94,10 +86,8 @@ def modulo_legal(request):
 
 @login_required
 def marcar_cobrado(request, fee_id):
-    """Marcar un rubro como cobrado (1 clic)."""
     if not _es_gerente_o_admin(request.user):
         raise PermissionDenied
-
     fee = get_object_or_404(LotFee, pk=fee_id)
     fee.cobrado = True
     fee.fecha_cobro = timezone.localdate()
@@ -108,10 +98,8 @@ def marcar_cobrado(request, fee_id):
 
 @login_required
 def desmarcar_cobrado(request, fee_id):
-    """Desmarcar un rubro como cobrado."""
     if not _es_gerente_o_admin(request.user):
         raise PermissionDenied
-
     fee = get_object_or_404(LotFee, pk=fee_id)
     fee.cobrado = False
     fee.fecha_cobro = None
@@ -122,7 +110,6 @@ def desmarcar_cobrado(request, fee_id):
 
 @login_required
 def agregar_rubro(request, lot_id):
-    """Formulario para agregar un rubro legal a un terreno."""
     if not _es_gerente_o_admin(request.user):
         raise PermissionDenied
 

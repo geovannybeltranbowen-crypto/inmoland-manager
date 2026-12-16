@@ -84,7 +84,6 @@
           <tr>
             <th>Proyecto</th>
             <th>Lote</th>
-            <th>Cliente</th>
             <th>Concepto</th>
             <th class="num">Monto</th>
             <th>Estado</th>
@@ -97,7 +96,6 @@
             <tr>
               <td>{{ f.lot.project.name }}</td>
               <td>{{ f.lot.number }}</td>
-              <td>{{ f.lot.client|default:"—" }}</td>
               <td>{{ f.concepto }}</td>
               <td class="num">${{ f.monto|floatformat:2 }}</td>
               <td>
