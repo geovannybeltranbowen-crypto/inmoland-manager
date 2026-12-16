@@ -15,7 +15,7 @@ def _es_gerente_o_admin(user):
 @login_required
 def modulo_legal(request):
     if not _es_gerente_o_admin(request.user):
-        raise PermissionDenied("Solo el Gerente puede ver el módulo legal.")
+        raise PermissionDenied("Solo el Gerente puede ver el modulo legal.")
 
     proyecto_id = request.GET.get("proyecto", "").strip()
     estado = request.GET.get("estado", "").strip()
@@ -114,7 +114,7 @@ def agregar_rubro(request, lot_id):
             try:
                 monto_dec = Decimal(monto.replace(",", ".")).quantize(Decimal("0.01"))
             except Exception:
-                messages.error(request, "Monto inválido.")
+                messages.error(request, "Monto invalido.")
                 return redirect("agregar_rubro", lot_id=lot.id)
 
             fee = LotFee.objects.create(
@@ -148,7 +148,7 @@ def crear_rubro_legal(request):
             try:
                 amount_dec = Decimal(amount.replace(",", ".")).quantize(Decimal("0.01"))
             except Exception:
-                messages.error(request, "Monto inválido.")
+                messages.error(request, "Monto invalido.")
                 return redirect("crear_rubro_legal")
 
             lf = LegalFee.objects.create(
@@ -161,7 +161,7 @@ def crear_rubro_legal(request):
                 creados = aplicar_rubro_a_todos(lf)
                 messages.success(request, f"Rubro '{name}' creado y aplicado a {creados} terreno(s).")
             else:
-                messages.success(request, f"Rubro '{name}' creado en el catálogo.")
+                messages.success(request, f"Rubro '{name}' creado en el catalogo.")
             return redirect("modulo_legal")
 
     return render(request, "gerente/crear_rubro.html")
@@ -201,7 +201,6 @@ def editar_monto_fee(request, fee_id):
                 messages.success(request, f"Monto de '{fee.concepto}' actualizado a ${fee.monto}.")
                 return redirect("modulo_legal")
             except Exception:
-                messages.error(request, "Monto inválido.")
+                messages.error(request, "Monto invalido.")
 
     return render(request, "gerente/editar_monto.html", {"fee": fee})
-# Módulo legal: vistas para el abogado (Gerente)
