@@ -12,11 +12,13 @@ from core.pagos_views import registrar_pago_cuota, anular_pago
 from core.importar_clientes_views import importar_clientes
 from core.ventas_formularios import nueva_reserva, registrar_venta_final, desistir_reserva
 from core.auditoria_views import auditoria as vista_auditoria
+
 from core.reportes_pdf_views import (
     generar_pdf_reserva,
     generar_pdf_minuta,
     generar_pdf_recibo,
 )
+
 from core.reportes_views import (
     reporte_pagos,
     reporte_pagos_pdf,
@@ -33,6 +35,7 @@ from core.reportes_views import (
     descuentos as reporte_descuentos,
     estado_cuenta_lote as reporte_estado_cuenta_lote,
 )
+
 from core.solicitudes_views import (
     bandeja_solicitudes,
     aprobar_solicitud,
@@ -40,6 +43,7 @@ from core.solicitudes_views import (
     solicitar_eliminacion,
     mis_solicitudes,
 )
+
 from core.legal_views import (
     modulo_legal,
     marcar_cobrado,
@@ -85,6 +89,7 @@ urlpatterns = [
     path("reportes/pagos/", reporte_pagos, name="reporte_pagos"),
     path("reportes/pagos/pdf/", reporte_pagos_pdf, name="reporte_pagos_pdf"),
     path("reportes/estado-cuenta-lote/", reporte_estado_cuenta_lote, name="reporte_estado_cuenta_lote"),
+    path("reportes/auditoria/", vista_auditoria, name="auditoria"),
 
     # ─── Importar y ventas ───
     path("importar-clientes/", importar_clientes, name="importar_clientes"),
@@ -106,7 +111,6 @@ urlpatterns = [
     path("gerente/solicitudes/<int:solicitud_id>/rechazar/", rechazar_solicitud, name="rechazar_solicitud"),
     path("gerente/solicitar-eliminacion/", solicitar_eliminacion, name="solicitar_eliminacion"),
     path("mis-solicitudes/", mis_solicitudes, name="mis_solicitudes"),
-    path("reportes/auditoria/", vista_auditoria, name="auditoria"),
 
     # ─── Módulo legal del abogado ───
     path("gerente/legal/", modulo_legal, name="modulo_legal"),
