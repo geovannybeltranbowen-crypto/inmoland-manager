@@ -682,3 +682,47 @@ class SolicitudCambio(models.Model):
 
     def __str__(self):
         return f"{self.get_accion_display()} {self.modelo} #{self.objeto_id} ({self.estado})"
+
+class LotFee(models.Model):
+    """
+    Rubro legal aplicado a un terreno específico.
+    Control paralelo del abogado (Gerente). NO afecta Payment ni el estado de cuenta del lote.
+    """
+    lot = models.ForeignKey(
+        Lot, on_delete=models.CASCADE, related_name="legal_fees",
+        verbose_name="Terreno"
+    )
+    legal_fee = models.ForeignKey(
+        LegalFee, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="lot_fees", verbose_name="Rubro del catálogo (opcional)"
+    )
+    concepto = models.CharField("Concepto", max_length=150)
+    monto = models.DecimalField(
+        "Monto (USD)", max_digits=12, decimal_places=2,
+        validators=[MinValueValidator(0)]
+    )
+    cobrado = models.BooleanField("¿Cobrado?", default=False)
+    fecha_cobro = models.DateField("Fecha de cobro", null=True, blank=True)
+    notas = models.TextField("Notas", blank=True)
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name="Creado por"
+    )
+    creado_en = models.DateTimeField("Creado en", auto_now_add=True)
+
+    class Meta:
+        ordering = ["lot__project", "lot__number", "concepto"]
+        verbose_name = "Rubro legal de terreno"
+        verbose_name_plural = "Rubros legales de terrenos"
+
+    def __str__(self):
+        return f"{self.lot} — {self.concepto}: ${self.monto} ({'Cobrado' if self.cobrado else 'Pendiente'})"
+
+    def save(self, *args, **kwargs):
+        # Si se marca como cobrado y no tiene fecha, ponemos hoy
+        if self.cobrado and not self.fecha_cobro:
+            self.fecha_cobro = timezone.localdate()
+        # Si se desmarca como cobrado, limpiamos la fecha
+        if not self.cobrado:
+            self.fecha_cobro = None
+        super().save(*args, **kwargs)    
