@@ -204,3 +204,4 @@ def editar_monto_fee(request, fee_id):
                 messages.error(request, "Monto inválido.")
 
     return render(request, "gerente/editar_monto.html", {"fee": fee})
+# Módulo legal: vistas para el abogado (Gerente)
