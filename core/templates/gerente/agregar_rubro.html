@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+{% include "gerente/_estilos.html" %}
+<div class="legal" style="max-width:640px">
+  <h1>Agregar rubro</h1>
+  <p class="sub">{{ lot.project.name }} — Lote {{ lot.number }}</p>
+  {% include "gerente/_mensajes.html" %}
+  <form method="post">{% csrf_token %}
+    <div class="campo">
+      <label for="legal_fee">Rubro del catálogo (opcional)</label>
+      <select id="legal_fee" name="legal_fee">
+        <option value="">Ninguno, escribir a mano</option>
+        {% for lf in legal_fees %}
+          <option value="{{ lf.id }}" data-nombre="{{ lf.name }}" data-monto="{{ lf.amount }}">{{ lf.name }} — ${{ lf.amount }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="campo"><label for="concepto">Concepto</label><input id="concepto" name="concepto" required></div>
+    <div class="campo"><label for="monto">Monto ($)</label><input id="monto" name="monto" inputmode="decimal" required></div>
+    <div class="campo"><label for="notas">Notas</label><textarea id="notas" name="notas"></textarea></div>
+    <div class="acciones">
+      <button class="btn verde" type="submit">Guardar rubro</button>
+      <a class="btn gris" href="{% url 'modulo_legal' %}">Cancelar</a>
+    </div>
+  </form>
+</div>
+<script>
+  document.getElementById("legal_fee").addEventListener("change", function () {
+    var op = this.options[this.selectedIndex];
+    if (op.dataset.nombre) {
+      document.getElementById("concepto").value = op.dataset.nombre;
+      document.getElementById("monto").value = op.dataset.monto;
+    }
+  });
+</script>
+{% endblock %}

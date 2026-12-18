@@ -1,18 +1,17 @@
-{% extends "base.html" %}
-{% block title %}Editar Monto{% endblock %}
+{% extends "admin/base_site.html" %}
 {% block content %}
-<div class="container mt-4">
-  <h2>✏️ Editar Monto del Rubro</h2>
-  <p><strong>{{ fee.lot }}</strong> — {{ fee.concepto }}</p>
-
-  <form method="post" style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e5e9f1;">
-    {% csrf_token %}
-    <div style="margin-bottom:15px;">
-      <label>Monto (USD):</label>
-      <input type="text" name="monto" value="{{ fee.monto }}" required>
+{% include "gerente/_estilos.html" %}
+<div class="legal" style="max-width:520px">
+  <h1>Editar monto</h1>
+  <p class="sub">{{ fee.lot.project.name }} — Lote {{ fee.lot.number }} · {{ fee.concepto }}</p>
+  {% include "gerente/_mensajes.html" %}
+  <form method="post">{% csrf_token %}
+    <div class="campo"><label for="monto">Monto ($)</label>
+      <input id="monto" name="monto" inputmode="decimal" value="{{ fee.monto }}" required></div>
+    <div class="acciones">
+      <button class="btn verde" type="submit">Guardar monto</button>
+      <a class="btn gris" href="{% url 'modulo_legal' %}">Cancelar</a>
     </div>
-    <button type="submit" style="background:#2157a5;color:#fff;padding:10px 20px;border:none;border-radius:7px;cursor:pointer;">Guardar</button>
-    <a href="{% url 'modulo_legal' %}" style="background:#68758a;color:#fff;padding:10px 20px;border-radius:7px;text-decoration:none;margin-left:10px;">Cancelar</a>
   </form>
 </div>
 {% endblock %}

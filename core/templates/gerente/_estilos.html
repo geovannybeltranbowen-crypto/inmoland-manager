@@ -1,0 +1,39 @@
+<style>
+  .legal { max-width: 1100px; margin: 20px auto; padding: 28px; background: #fff; color: #1f2937;
+           border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
+  .legal h1 { margin: 0 0 4px; font-size: 24px; color: #111827; }
+  .legal h2 { margin: 28px 0 10px; font-size: 18px; color: #111827; }
+  .legal .sub { color: #6b7280; margin: 0 0 20px; }
+  .legal label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .legal input, .legal select, .legal textarea {
+      width: 100%; box-sizing: border-box; padding: 9px 11px; font-size: 15px;
+      border: 1.5px solid #9ca3af; border-radius: 6px; background: #fff; color: #111827; }
+  .legal textarea { min-height: 80px; }
+  .legal .campo { margin-bottom: 14px; }
+  .legal .fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
+  .legal .totales { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 18px 0; }
+  .legal .total { border: 1px solid #d1d5db; border-radius: 6px; padding: 12px 14px; }
+  .legal .total b { display: block; font-size: 22px; color: #111827; }
+  .legal .total.pendiente b { color: #b45309; }
+  .legal .total.cobrado b { color: #15803d; }
+  .legal table { width: 100%; border-collapse: collapse; }
+  .legal th, .legal td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
+  .legal th { font-size: 13px; color: #4b5563; background: #f3f4f6; }
+  .legal td.num, .legal th.num { text-align: right; white-space: nowrap; }
+  .legal .tabla-scroll { overflow-x: auto; }
+  .legal .btn { display: inline-block; padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer;
+                font-size: 14px; font-weight: 600; text-decoration: none; color: #fff; background: #1d4ed8; }
+  .legal .btn.verde { background: #15803d; }
+  .legal .btn.gris { background: #4b5563; }
+  .legal .btn.chico { padding: 5px 10px; font-size: 13px; }
+  .legal .btn:focus-visible, .legal input:focus-visible, .legal select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .legal .estado-ok { color: #15803d; font-weight: 600; }
+  .legal .estado-pend { color: #b45309; font-weight: 600; }
+  .legal .vacio { padding: 18px; background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 6px; color: #4b5563; }
+  .legal .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+  .legal form.inline { display: inline; margin: 0; }
+  .legal .mensajes { list-style: none; padding: 0; margin: 0 0 16px; }
+  .legal .mensajes li { padding: 10px 14px; border-radius: 6px; margin-bottom: 6px; background: #e0f2fe; color: #075985; }
+  .legal .mensajes li.error { background: #fee2e2; color: #991b1b; }
+  .legal .mensajes li.success { background: #dcfce7; color: #166534; }
+</style>
